@@ -1,0 +1,343 @@
+// Skema database relasional Labaku untuk jalur migrasi dari JSON lokal.
+// Dev lokal tetap berjalan tanpa database eksternal lewat repository JSON;
+// skema ini dipakai saat berpindah ke PostgreSQL (DATABASE_URL).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Material {
+  id                String  @id
+  name              String
+  code              String  @unique
+  unit              String
+  vendorId          String
+  price             Int
+  stockQty          Float
+  lowStockThreshold Float
+  abcClass          String
+  description       String
+  status            String
+}
+
+model StockBatch {
+  id           String @id
+  materialId   String
+  batchType    String
+  sourcePo     String
+  receivedDate String
+  quantity     Float
+  remainingQty Float
+  costPerUnit  Int
+  status       String
+}
+
+model Vendor {
+  id                 String @id
+  name               String
+  email              String
+  phone              String
+  country            String
+  address            String
+  registrationType   String
+  registrationNumber String
+  taxNumber          String
+  status             String
+}
+
+model Customer {
+  id               String @id
+  name             String
+  email            String
+  phone            String
+  country          String
+  address          String
+  tag              String
+  identifierType   String
+  identifierNumber String
+  screeningStatus  String
+  persons          Json
+  status           String
+}
+
+model Product {
+  id             String  @id
+  name           String
+  sku            String  @unique
+  category       String
+  price          Int
+  leadTimeDays   Int
+  minimumOrder   Int
+  source         String
+  productionMode String?
+  productLevel   String?
+  description    String
+  materialNote   String
+  dimensions     String
+  weight         String
+  status         String
+}
+
+model BillOfMaterials {
+  id        String @id
+  name      String
+  productId String
+  version   String
+  routingId String
+  lines     Json
+  status    String
+  createdAt String
+}
+
+model Routing {
+  id          String @id
+  name        String
+  description String
+  operations  Json
+  status      String
+  createdAt   String
+}
+
+model RequestForQuote {
+  id                   String @id
+  number               String @unique
+  customerId           String
+  rfqDate              String
+  expectedDeliveryDate String
+  source               String
+  notes                String
+  lines                Json
+  submissionStatus     String
+  processingStatus     String
+  createdBy            String
+  createdAt            String
+  logs                 Json
+}
+
+model Quote {
+  id                 String @id
+  number             String @unique
+  rfqId              String
+  customerId         String
+  currency           String
+  downPaymentPercent Int
+  validUntil         String
+  taxRatePercent     Int
+  lines              Json
+  approvalStatus     String
+  status             String
+  createdBy          String
+  createdAt          String
+  logs               Json
+}
+
+model SalesOrder {
+  id                  String @id
+  number              String @unique
+  quoteId             String
+  customerId          String
+  purchaseOrderNumber String
+  priority            String
+  plannedStart        String
+  plannedEnd          String
+  actualStart         String
+  actualEnd           String
+  remarks             String
+  lines               Json
+  shipment            Json
+  status              String
+  createdBy           String
+  createdAt           String
+  logs                Json
+}
+
+model WorkOrder {
+  id                String  @id
+  number            String  @unique
+  orderId           String
+  parentWorkOrderId String?
+  productId         String
+  quantity          Float
+  priority          String
+  plannedDate       String
+  operations        Json
+  materials         Json
+  costing           Json
+  subcontract       Json?
+  productionMode    String?
+  status            String
+  createdBy         String
+  createdAt         String
+  logs              Json
+}
+
+model MaterialRequest {
+  id            String @id
+  number        String @unique
+  workOrderId   String
+  requestedBy   String
+  requestedDate String
+  lines         Json
+  status        String
+  logs          Json
+}
+
+model PurchaseOrder {
+  id                  String  @id
+  number              String  @unique
+  vendorId            String
+  poDate              String
+  expectedDeliveryDate String
+  currency            String
+  taxRatePercent      Int
+  lines               Json
+  receipts            Json
+  poType              String?
+  sentItemName        String?
+  sentQuantity        Float?
+  returnedQuantity    Float?
+  serviceCostPerUnit  Int?
+  vendorStatus        String?
+  released            Boolean?
+  proofAttachmentId   String?
+  vendorInvoiceNumber String?
+  vendorInvoiceAmount Int?
+  notes               String
+  paymentStatus       String
+  status              String
+  createdAt           String
+  logs                Json
+}
+
+model Invoice {
+  id             String @id
+  number         String @unique
+  orderId        String
+  type           String
+  issueDate      String
+  dueDate        String
+  taxRatePercent Int
+  lines          Json
+  paymentStatus  String
+  status         String
+  logs           Json
+}
+
+model Warehouse {
+  id          String  @id
+  name        String
+  code        String  @unique
+  description String
+  kind        String?
+  vendorId    String?
+}
+
+model StockBalance {
+  id          String @id
+  warehouseId String
+  itemType    String
+  itemId      String
+  quantity    Float
+
+  @@unique([warehouseId, itemType, itemId])
+}
+
+model StockMutation {
+  id              String  @id
+  number          String  @unique
+  fromWarehouseId String
+  toWarehouseId   String
+  itemType        String
+  itemId          String
+  quantity        Float
+  date            String
+  notes           String
+  sourceDocument  String?
+  batchId         String?
+}
+
+model StockOpname {
+  id          String @id
+  number      String @unique
+  warehouseId String
+  date        String
+  lines       Json
+  notes       String
+}
+
+model RejectRecord {
+  id             String @id
+  sourceType     String
+  sourceId       String
+  itemName       String
+  goodQuantity   Float
+  rejectQuantity Float
+  reason         String
+  followUp       String
+  costImpact     Int
+  date           String
+}
+
+model AppUser {
+  id           String  @id
+  name         String
+  email        String  @unique
+  groupId      String
+  status       String
+  passwordHash String?
+}
+
+model UserGroup {
+  id          String @id
+  name        String
+  description String
+  permissions Json
+  createdAt   String
+}
+
+model SessionRecord {
+  id        String @id
+  userId    String
+  tokenHash String @unique
+  createdAt String
+  expiresAt String
+}
+
+model AuditEntry {
+  id        String @id
+  actor     String
+  entity    String
+  entityId  String
+  action    String
+  detail    String
+  createdAt String
+}
+
+model AttachmentRecord {
+  id         String @id
+  entity     String
+  entityId   String
+  fileName   String
+  storedName String
+  sizeBytes  Int
+  uploadedBy String
+  createdAt  String
+}
+
+model NotificationItem {
+  id         String  @id
+  event      String
+  message    String
+  recipients String
+  read       Boolean
+  createdAt  String
+}
+
+model DocumentCounter {
+  key   String @id
+  value Int
+}
