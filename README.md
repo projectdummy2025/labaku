@@ -1,92 +1,67 @@
-# Labaku
+# Labaku — Proyek Eksperimen MRP Manufaktur Kitchenware
 
-Labaku adalah proyek eksperimen aplikasi MRP (Material Requirements Planning) untuk manufaktur kitchenware. Proyek ini dipakai untuk menguji konsep perencanaan produksi, perhitungan biaya, dan alur gudang pada produksi peralatan dapur berbahan kayu, dari pesanan pelanggan sampai produk jadi siap kirim.
+Labaku adalah proyek eksperimen aplikasi MRP (Material Requirements Planning) untuk manufaktur kitchenware skala menengah sampai besar. Proyek ini mengeksperimenkan rantai produksi tiga lapis, perhitungan HPP per level, proses subkon, warehouse per tahap, dan alur penjualan sampai penagihan dalam satu aplikasi web.
 
-## Tujuan Eksperimen
-
-- Menguji model BOM bertingkat untuk produk kitchenware yang dibuat melalui beberapa level barang setengah jadi.
-- Menguji perhitungan HPP (Harga Pokok Produksi) per level produksi.
-- Menguji proses subkon atau outsourcing produksi dan pembelian barang setengah jadi dari vendor.
-- Menguji alur gudang dengan lokasi stok, mutasi antar gudang, dan stok opname.
-- Menguji penanganan reject dalam produksi dan penerimaan barang.
-- Menguji dua mode produksi: MTO (Make to Order) dan MTS (Make to Stock).
-
-## Cakupan Modul
-
-- **Dashboard** — ringkasan jumlah dokumen dan pekerjaan yang perlu ditindaklanjuti.
-- **Resources** — Materials, Vendors, Customers, dan Material Requests.
-- **Manufacturing** — Bill of Materials, Routing, dan Work Order.
-- **Product** — Product Catalog dan Custom Products Request.
-- **Sales** — RFQ, Quotes, Orders, dan Invoices.
-- **Procurement** — Purchase Orders dengan Receipt dan 3-Ways Match.
-- **Analytics** — Financial Report, Inventory Report, Sales Funnel Report, Work Order Monitoring, dan Procurement & AP Report.
-- **Administration** — User Management, Notification Management, FX Management, dan Company Settings.
-
-Alur bisnis utamanya terhubung dari RFQ yang disetujui menjadi Quote, Quote yang disetujui menjadi Order dan Invoice Down Payment, Order yang dikonfirmasi membentuk Work Order, Work Order membentuk Material Request, kekurangan material ditutup dengan Purchase Order, dan produksi selesai ditutup dengan Invoice pelunasan serta verifikasi pembayaran.
-
-## Konsep Inti yang Dieksperimenkan
-
-### BOM Bertingkat Tiga Lapis
-
-Produk akhir dibangun melalui tiga lapis BOM:
-
-1. **Row Body** — barang setengah jadi awal; prosesnya hanya sampai sanding atau amplas grit 150-an, paling mentok 240-an.
-2. **Finishing** — proses lanjutan dari Row Body; hanya sampai amplas 3M.
-3. **Produk Final** — produk yang dijual ke pelanggan; hanya bagian packing dan aksesorisnya.
-
-Komponen BOM dapat berupa produk setengah jadi yang memiliki BOM sendiri, dan kebutuhan material dihitung meledak sampai bahan mentah dengan Waste % pada tiap level.
-
-### HPP per Level
-
-HPP dihitung pada tiap level dari biaya material hasil ledakan BOM, biaya proses dari Routing, biaya subkon, dan overhead. HPP Row Body menjadi dasar HPP Finishing, dan HPP Finishing menjadi dasar HPP Produk Final, sehingga biaya bertingkat tergulung dari bawah.
-
-### Subkon dan PO Row Body
-
-Sebagian tahap produksi dapat ditugaskan ke vendor subkon melalui Purchase Order, dengan pelacakan barang yang dikirim dan diterima kembali. Row Body juga dapat dibeli langsung dari vendor melalui Purchase Order sebagai alternatif membuat sendiri, dan stoknya dapat dipakai untuk Finishing sama seperti hasil produksi sendiri.
-
-### Warehouse
-
-Stok dikelola per lokasi gudang (Gudang Bahan, Gudang Setengah Jadi, Gudang Produk Jadi), dengan mutasi antar gudang yang tercatat sebagai dokumen dan stok opname untuk mencatat selisih.
-
-### Reject
-
-Jumlah barang bagus dan reject dicatat terpisah pada penerimaan barang dan penyelesaian operasi, dengan alasan reject dan tindak lanjut berupa rework, scrap, atau return ke vendor.
-
-### MTO dan MTS
-
-Produk memiliki mode produksi Make to Order, di mana Work Order lahir dari Order pelanggan, atau Make to Stock, di mana Work Order dibuat untuk mengisi stok produk jadi dan Order pelanggan dapat dipenuhi dari stok yang tersedia.
-
-## Stack Teknis
-
-- Next.js (App Router)
-- TypeScript
-- Tailwind CSS
-- Penyimpanan data JSON lokal
-
-## Cara Menjalankan
+## Cara menjalankan
 
 ```bash
 npm install
 npm run dev
 ```
 
-Perintah lain:
+Buka http://localhost:3000 lalu masuk dengan akun demo lokal:
+
+- Admin: `admin@labaku.example` / `demo1234` (grup Owner, akses penuh)
+- Staff: `staff@labaku.example` / `demo1234` (grup Staff Produksi, izin terbatas)
+
+Data tersimpan di `data/store.json` (dibuat otomatis dari seed pada akses pertama, folder `data/` tidak ikut repo). Hapus file itu untuk mengembalikan data contoh. Berkas lampiran tersimpan di `data/uploads/`.
+
+Build dan test:
 
 ```bash
-npm test
 npm run build
+npm test
 ```
 
-## Struktur Folder
+## Konsep inti yang dieksperimenkan
 
-```text
-src/app/          halaman per modul
-src/components/   komponen UI bersama
-src/services/     layanan bisnis, perhitungan, dan data
-src/types/        model data
-docs/             dokumen desain
-```
+- **BOM bertingkat tiga lapis**: Row Body (proses hanya sampai sanding grit 150-an, mentok 240-an) → Finishing (hanya sampai amplas 3M) → Produk Final (hanya packing dan aksesoris). Kebutuhan material diledakkan rekursif sampai bahan mentah dengan Waste % per level; pecahan dipertahankan untuk biaya, pembulatan ke atas hanya untuk kuantitas dokumen.
+- **HPP per level digulung dari bawah**: material hasil ledakan BOM + biaya proses routing + biaya subkon + overhead. Actual Costing Work Order memakai biaya batch yang benar-benar dikonsumsi (FIFO), bukan harga rata-rata.
+- **MRP berjenjang**: Work Order induk otomatis membuat Work Order anak untuk komponen setengah jadi yang kebutuhan bersihnya (kebutuhan kotor − stok tersedia − stok dalam perjalanan PO/subkon) lebih dari nol.
+- **Subkon lewat PO bertipe WO**: penugasan Work Order membentuk PO subkon; Release to Vendor wajib bukti dokumen; penerimaan mencatat barang bagus dan reject terpisah dengan tindak lanjut Rework/Scrap/Return; 3-Ways Match membandingkan PO, penerimaan, dan invoice vendor.
+- **Warehouse per tahap rantai**: Gudang Bahan, Gudang Row Body, Gudang Finishing, Gudang Produk Final, plus lokasi stok "Di Subkon (nama vendor)". Row Body dan Finishing adalah item stok tersendiri dengan saldo per lokasi. Semua perpindahan memakai dokumen mutasi dengan dokumen sumber; stok opname per lokasi.
+- **Reject**: dicatat di penerimaan PO/subkon dan penyelesaian operasi; biaya Scrap masuk HPP secara eksplisit.
+- **MTO dan MTS**: produk Make to Order hanya diproduksi dari Order pelanggan; produk Make to Stock bisa dibuatkan Work Order tanpa order untuk mengisi stok.
 
-## Status Proyek
+## Alur bisnis
 
-Proyek eksperimen yang masih dikembangkan. Batasan saat ini: login masih bersifat demo tanpa autentikasi sungguhan, data tersimpan dalam satu file JSON lokal, dan dokumen yang dapat dicetak memakai halaman cetak browser.
+RFQ → Quote → Order (Invoice Down Payment dibuat otomatis) → Work Order (+ Work Order anak berjenjang) → Material Request (Fulfillable/Shortage terhadap gudang yang benar) → Purchase Order → Receipt → 3-Ways Match → Invoice pelunasan (hanya sesudah DP Paid) → Payment Verification berbasis bukti → Paid → Order Completed (Ready to Ship hanya bila detail pengiriman terisi).
+
+## Cakupan modul
+
+Dashboard, Resources (Materials dengan Stock Batches, Stock Transactions, Adjust Stock; Vendors; Customers dengan Person In Charge; Material Requests), Manufacturing (Bill of Materials, Routing, Work Order), Product (Product Catalog, Custom Products Request dengan wizard penyelesaian), Sales (RFQ, Quotes, Orders, Invoices), Procurement (Purchase Orders), Analytics (Financial, Inventory, Sales Funnel, Work Order Monitoring, Procurement & AP — semua dihitung dari dokumen sumber dengan filter periode), Administration (User Management dengan matriks izin yang ditegakkan, Notification Management dengan notifikasi terpicu peristiwa, FX Management, Company Settings), Warehouse per tahap, Reject, dan User Guide.
+
+## Fondasi teknis
+
+- Next.js App Router + TypeScript ketat + Tailwind CSS.
+- Lapisan penyimpanan di belakang antarmuka repository: dev lokal memakai JSON lokal dengan penulisan atomik dan transaksi; skema Prisma + PostgreSQL disiapkan di `prisma/schema.prisma` untuk jalur migrasi skala besar tanpa mengubah layanan bisnis.
+- Autentikasi sesi dengan kata sandi ter-hash (scrypt), otorisasi matriks izin ditegakkan di endpoint aksi dan halaman.
+- Jejak audit (siapa, kapan, apa) pada dokumen inti; penomoran dokumen dari counter di dalam transaksi.
+- Form multi-baris dinamis untuk BOM, Routing, RFQ, Quote, dan PO; tabel dengan pencarian, sortir, dan pagination; upload lampiran lokal; ekspor PDF sungguhan untuk Quote dan Invoice.
+- Test otomatis untuk perhitungan, alur bisnis, multi-BOM/HPP, fondasi (auth, izin, audit), perencanaan MRP, warehouse tahap, dan laporan.
+
+## Struktur folder
+
+- `src/app/` — halaman App Router per modul dan endpoint API (`api/action`, `api/auth`, `api/pdf`, `api/upload`).
+- `src/components/` — sidebar, top bar, tabel interaktif, form generik multi-baris, tab, tombol aksi, form upload.
+- `src/services/` — logika bisnis: `store.ts` (repository + transaksi), `seedData.ts`, `calculations.ts`, `workflow.ts`, `multiBom.ts` (ledakan BOM, HPP, batch FIFO, gudang tahap, subkon, reject), `planning.ts` (MRP berjenjang, kebutuhan bersih, kapasitas), `auth.ts`, `audit.ts`, `notifications.ts`, `reports.ts`, `pdf.ts`, beserta file test.
+- `src/types/models.ts` — semua tipe data.
+- `prisma/schema.prisma` — skema database relasional untuk jalur migrasi.
+- `docs/desain.md` — dokumen desain lengkap.
+
+## Batasan saat ini
+
+- Penyimpanan dev lokal masih satu file JSON; database relasional baru berupa skema dan jalur migrasi, belum menjadi penyimpanan aktif.
+- Notifikasi yang terkirim keluar (Email/WhatsApp) masih berupa konfigurasi; notifikasi In-App sudah terpicu peristiwa.
+- FX hanya pencatatan manual kurs; dokumen penjualan dan pembelian memakai IDR.
+- Seed data adalah contoh buatan sendiri untuk eksperimen lokal.

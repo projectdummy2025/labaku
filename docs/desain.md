@@ -1,0 +1,94 @@
+# Desain Labaku — Multi-BOM, HPP, Subkon, Gudang, Reject, MTO/MTS
+
+## Fondasi data dan jalur migrasi database
+
+Seluruh akses data melewati antarmuka `StoreRepository` di `src/services/store.ts`. Implementasi aktif untuk dev lokal adalah JSON di `data/store.json` dengan penulisan atomik (tulis file sementara lalu rename) dan transaksi: mutasi dijalankan pada salinan data dan hanya ditulis bila seluruh pekerjaan selesai. Penomoran dokumen memakai counter di dalam data yang sama sehingga nomor tidak bertabrakan selama penulisan melewati repository. Jejak audit (`src/services/audit.ts`) mencatat siapa, kapan, dan apa yang berubah pada dokumen inti (RFQ, Quote, Order, Work Order, Invoice, dan setiap aksi API), dengan log sistem berformat `(YYYY-MM-DD HH:mm:ss) pesan`.
+
+Jalur migrasi ke skala menengah-besar: `prisma/schema.prisma` memetakan seluruh entitas ke PostgreSQL (baris dokumen kompleks disimpan sebagai Json, saldo stok dengan unique per gudang+item, counter dokumen sebagai tabel tersendiri). Migrasi dilakukan dengan mengganti implementasi repository menjadi Prisma tanpa mengubah layanan bisnis; dev lokal tidak dipaksa memakai database eksternal.
+
+## Autentikasi dan otorisasi
+
+Login memakai email dan kata sandi; kata sandi di-hash dengan scrypt (`src/services/auth.ts`), sesi disimpan sebagai hash token dengan masa berlaku tujuh hari dan cookie httpOnly. Pengguna demo bawaan: admin@labaku.example / demo1234 (Owner) dan staff@labaku.example / demo1234 (Staff Produksi). Matriks izin grup (modul × View/Create/Edit/Delete) ditegakkan di endpoint `/api/action` (401 bila belum login, 403 bila tidak berizin) dan layout halaman mengarahkan pengguna tanpa sesi ke halaman login.
+
+## Biaya batch pada actual costing
+
+Actual Costing Work Order memakai biaya batch yang benar-benar dikonsumsi, bukan harga rata-rata material. Saat bahan dikeluarkan (aksi Start, atau Complete bila belum dikeluarkan), batch stok dikonsumsi FIFO dari batch tertua (`consumeBatches` di `multiBom.ts`), sisa batch berkurang, dan biaya batch yang dikonsumsi dicatat per baris material (`consumedCost`). Bila batch tidak mencukupi, kekurangan dinilai dari harga material. Batch dipilih pada tahap persiapan Material Request: baris permintaan menyimpan batch tertua yang masih punya sisa (`batchId`).
+
+## MRP berjenjang dan kebutuhan bersih
+
+`src/services/planning.ts` menghitung kebutuhan bersih tiap komponen setengah jadi: kebutuhan kotor dari BOM dikurangi stok tersedia di gudang tahapnya dan stok dalam perjalanan (PO Row Body terbuka + barang subkon yang belum kembali). Saat Order dikonfirmasi, Work Order induk otomatis membuat Work Order anak (`parentWorkOrderId`) untuk komponen yang kebutuhan bersihnya lebih dari nol, rekursif sampai level terbawah, dan tiap Work Order anak juga membuat Material Request-nya. Kapasitas sederhana per work center dihitung dari total menit routing work order yang belum selesai dibandingkan kapasitas menit harian work center (`workCenters`).
+
+## Subkon: release, penerimaan, 3-Ways Match
+
+Penugasan subkon pada Work Order membentuk PO bertipe WO berstatus Waiting for Approval; persetujuan mengubahnya menjadi Issued. Release to Vendor (`releaseToVendor`) wajib bukti dokumen terunggah (lampiran lewat `/api/upload`) dan memindahkan stok dari gudang tahap ke lokasi Di Subkon (vendor). Penerimaan subkon terblokir sebelum release. Penerimaan mencatat barang bagus dan reject terpisah; tindak lanjut reject dipilih penerima: Rework kembali ke gudang tahap sebelumnya, Scrap keluar stok dengan biaya tercatat, Return tetap di lokasi subkon. 3-Ways Match (`threeWayMatch`) membandingkan jumlah PO, jumlah penerimaan, dan invoice vendor; status Mismatch bila invoice vendor belum ada atau jumlahnya berbeda. Biaya reject Scrap dari penerimaan dan operasi yang terkait masuk Actual Costing sebagai komponen `rejectCost`.
+
+## Custom Products Request
+
+Wizard penyelesaian CPR (`completeCustomRequest`): produk custom masuk katalog dengan BOM yang dipilih (atau dibuat baru) dan Base Price dari COGS BOM; status CPR menjadi Completed dan RFQ asal lanjut ke Quote. RFQ custom tidak membuat Quote otomatis sebelum CPR selesai.
+
+## Guard alur penjualan
+
+Invoice Remaining Payment hanya bisa dibuat sesudah Invoice Down Payment berstatus Paid. Order hanya bisa menjadi Ready to Ship bila detail pengiriman (courier/tracking) sudah terisi. Verifikasi pembayaran invoice berbasis bukti pembayaran yang dicatat pada log dan audit.
+
+## Laporan Analytics
+
+Kelima laporan dihitung di `src/services/reports.ts` dari dokumen sumber dengan definisi tetap dan filter periode (from/to): Financial (Total order dan invoice termasuk pajak pada periode), Inventory (saldo gudang × harga per gudang tahap), Sales Funnel (conversion rate = order / quote), Work Order Monitoring (jumlah per status + beban work center), Procurement & AP (nilai PO terbuka dan umur utang dari tanggal PO). Setiap baris laporan membawa daftar nomor dokumen penyusunnya agar angka bisa ditelusur.
+
+## Model multi-level BOM
+
+Produk punya `productLevel`: Row Body (setengah jadi mentah), Finishing (setengah jadi terfinishing), Final (dijual ke customer). Baris BOM (`BomLine`) punya `materialId` untuk bahan mentah atau `componentProductId` untuk komponen produk setengah jadi yang punya BOM sendiri. `explodeBom` di `src/services/multiBom.ts` meledakkan kebutuhan secara rekursif sampai tersisa bahan mentah saja. Detail BOM menampilkan pohon bertingkat dan hasil ledakan.
+
+Aturan pembulatan: kebutuhan tiap level = quantity × (1 + waste%/100) × qty induk, dan hasil ledakan dipertahankan sebagai pecahan (dibulatkan hanya ke 3 angka desimal untuk membersihkan noise floating point). Pecahan dipakai apa adanya untuk perhitungan biaya, sehingga 1 unit Finishing dengan waste 2% meledak menjadi kebutuhan 1,02 Row Body, bukan 2. Pembulatan ke atas hanya dilakukan saat menulis kuantitas dokumen (baris material Work Order dan Material Request), karena dokumen tidak bisa meminta pecahan unit.
+
+Contoh rantai seed kitchenware: Talenan Mentah (Row Body, prd-4, dari Kayu Jati Afkir + Aksesoris Talenan) → Talenan Finishing (prd-5, dari Row Body + Bahan Finishing 3M) → Talenan Final (Packing dan Aksesoris) (prd-6, dari Finishing + Aksesoris).
+
+## Batas proses per level
+
+Routing seed dibuat per level mengikuti batas proses manufaktur kitchenware:
+
+- Row Body (`rou-2`, 100 menit): Pemotongan Kayu, Pembentukan, Sanding 150, Sanding 240. Berhenti di sanding grit 150-an, paling mentok 240-an.
+- Finishing (`rou-3`, 60 menit): Amplas 3M Kasar, Amplas 3M Halus. Berhenti di amplas 3M.
+- Produk Final (`rou-4`, 30 menit): Pemasangan Aksesoris, Packing. Hanya packing dan aksesoris.
+
+Routing Talenan Standar (`rou-1`, 190 menit) tetap dipakai produk final satu level (prd-1, prd-2).
+
+## Rumus HPP per level
+
+HPP per unit = biaya material (ledakan BOM × harga material) + biaya proses (menit routing digulung dari bawah × tarif per menit) + biaya subkon per unit + overhead (persentase dari jumlah ketiganya). Konstanta: `laborRatePerMinute` dan `overheadPercent` di `multiBom.ts`. Biaya proses digulung rekursif: proses Finishing mencakup proses Row Body di bawahnya, proses Final mencakup proses Finishing, masing-masing dikali kebutuhan pecahan komponennya.
+
+- HPP Row Body: bahan mentah + proses sampai sanding 240.
+- HPP Finishing: material Row Body (lewat ledakan) + material finishing + proses sampai amplas 3M (termasuk proses Row Body).
+- HPP Produk Final: material Finishing (lewat ledakan) + komponen tambahan + proses packing dan aksesoris (termasuk proses level di bawahnya).
+
+Forecasted COGS dihitung dari BOM (`forecastedCogs`, `productHpp`). Actual Costing di Work Order dihitung ulang dari ledakan BOM, proses tergulung, dan subkon lewat `actualCosting`: Material Cost, Labor Cost, Subcontract Cost, Overhead, Total Cost, dan HPP per unit = Total Cost / qty. Costing diisi sejak Work Order dibuat dan dihitung ulang saat Work Order selesai (status Confirmed).
+
+## Posting stok Work Order
+
+Saat Work Order diselesaikan (Complete), stok diposting sekali:
+
+- Setiap baris material mengurangi `stockQty` material dan saldo Gudang Bahan (WH-RAW), `issuedQty` diisi sejumlah kebutuhan, dan tercatat sebagai Stock Transaction tipe Issue dengan referensi nomor Work Order.
+- Hasil produksi menambah saldo produk di gudang tahapnya: Row Body ke Gudang Row Body (WH-ROW), Finishing ke Gudang Finishing (WH-FNS), Final ke Gudang Produk Final (WH-FIN), dan tercatat sebagai dokumen mutasi hasil produksi dengan dokumen sumber nomor Work Order.
+
+## Alur penjualan dan invoice
+
+Quote Approved membuat Order sekaligus Invoice Down Payment secara otomatis (seperti aplikasi asal). Jumlah invoice dihitung dari Total termasuk pajak: Down Payment = persentase DP × Total, Remaining Payment = Total − Down Payment, sehingga jumlah keduanya selalu sama dengan Total. Satu tipe invoice per order tidak dibuat dobel.
+
+## Alur subkon
+
+Work Order bisa menugaskan operasi ke vendor subkon (`assignSubcontract`): barang dikirim (sentQuantity), kembali (returnedQuantity), biaya jasa per unit masuk HPP. Di sisi procurement, PO bertipe Subkon (`createSubkonPo`) mengirim item ke vendor dengan status pelacakan Sent → Partially Returned → Returned. Penerimaan (`receiveSubcontract`) mencatat jumlah bagus dan reject terpisah; yang bagus kembali dari lokasi Di Subkon ke gudang tahap produknya, yang reject dicatat sebagai RejectRecord dengan tindak lanjut pilihan penerima (Rework/Scrap/Return). Penerimaan PO Subkon juga menyamakan `returnedQuantity` dan status pada penugasan subkon di Work Order terkait (dicocokkan lewat referensi nomor Work Order pada baris PO, atau vendor dan jumlah kirim yang sama).
+
+PO Row Body (`createRowBodyPo`, `receiveRowBody`) membeli barang setengah jadi langsung dari vendor; penerimaan masuk ke gudang tahap produknya (Gudang Row Body atau Gudang Finishing) sehingga stok hasil PO dan hasil produksi sendiri sama-sama bisa dipakai tahap berikutnya.
+
+## Alur gudang
+
+Warehouse mencakup seluruh rantai barang, bukan hanya material. Lokasi stok per tahap: Gudang Bahan (WH-RAW, material mentah), Gudang Row Body (WH-ROW, hasil sanding sampai 240), Gudang Finishing (WH-FNS, hasil sampai amplas 3M), Gudang Produk Final (WH-FIN, sudah packing dan aksesoris). Row Body dan Finishing adalah item stok tersendiri dengan saldo per lokasi di `stockBalances`. Barang yang dikirim ke vendor subkon berpindah ke lokasi "Di Subkon (nama vendor)" (kind Subkon, dibuat sekali per vendor) saat Release to Vendor, tetap terlihat saldonya selama di vendor, dan kembali ke gudang tahap produknya saat Receipt; reject Rework kembali ke gudang tahap sebelumnya, Scrap keluar stok, Return tetap di lokasi subkon.
+
+Semua perpindahan antar lokasi memakai dokumen mutasi (`moveStock`) yang mencatat asal, tujuan, item, kuantitas, tanggal, dan dokumen sumber (nomor Work Order, PO, atau Material Request). Mutasi manual (`mutateStock`) gagal bila stok sumber kurang. Stok opname (`runOpname`) bisa dilakukan per lokasi. Work Order mengonsumsi material dari Gudang Bahan dan komponen setengah jadi dari gudang tahap sebelumnya, lalu memposting hasil ke gudang tahapnya. Material Request memeriksa ketersediaan material di Gudang Bahan. Stock Batches dan Stock Transactions di Materials tetap ada untuk riwayat per material; saldo gudang adalah lapisan lokasi di atasnya.
+
+## Reject
+
+Reject dicatat di dua titik: penerimaan PO/subkon dan penyelesaian operasi Work Order. Setiap catatan memuat jumlah bagus, jumlah reject, alasan, tindak lanjut (Rework kembali ke operasi sebelumnya, Scrap dibuang dengan biaya tercatat sebagai costImpact, Return dikembalikan ke vendor), dan tanggal. Hanya Scrap yang membebankan biaya ke HPP lewat costImpact; stok hanya bertambah sejumlah barang bagus.
+
+## MTO vs MTS
+
+Produk punya `productionMode`. MTS: Work Order bisa dibuat tanpa order pelanggan lewat tombol Create MTS Work Order di halaman produk untuk mengisi stok produk jadi; order pelanggan mengambil dari stok gudang bila tersedia. MTO: Work Order hanya lahir dari Order pelanggan yang dikonfirmasi. Mode tampil di halaman produk, di work order (`productionMode`), dan perencanaan work order.
