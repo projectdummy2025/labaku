@@ -1,8 +1,9 @@
 // Perencanaan MRP berjenjang: kebutuhan bersih, work order anak, kapasitas.
 import type { StoreData, WorkOrder } from "@/types/models";
 import { materialNeed } from "./calculations";
-import { actualCosting, explodeBom, findBom, stockBalance } from "./multiBom";
+import { actualCosting, explodeBom, findBom } from "./multiBom";
 import { makeId, nextNumber, todayText } from "./store";
+import { availableStock } from "./warehouse";
 
 // Satu baris kebutuhan bersih komponen setengah jadi.
 export interface NetNeed {
@@ -13,11 +14,12 @@ export interface NetNeed {
   netQty: number;
 }
 
-// Saldo produk setengah jadi di gudang setengah jadi dan produk jadi.
+// Stok tersedia produk setengah jadi di semua gudang: stok fisik
+// dikurangi reservasi aktif, bukan stok fisik mentah.
 function productStock(data: StoreData, productId: string): number {
   let total = 0;
   for (const warehouse of data.warehouses) {
-    total += stockBalance(data, warehouse.id, "Product", productId);
+    total += availableStock(data, warehouse.id, "Product", productId);
   }
   return total;
 }
@@ -42,6 +44,9 @@ function transitStock(data: StoreData, productId: string): number {
 }
 
 // Hitung kebutuhan bersih tiap komponen produk untuk membuat sejumlah produk induk.
+// Komponen phantom tidak dinetkan terhadap stok karena tidak distok:
+// kebutuhannya dipecah lagi ke komponen di bawahnya.
+// Baris doNotExplode dinetkan terhadap stok komponen itu sendiri (item utuh).
 export function netRequirements(data: StoreData, productId: string, productQty: number): NetNeed[] {
   const bom = findBom(data, productId);
   if (!bom) return [];
@@ -49,6 +54,11 @@ export function netRequirements(data: StoreData, productId: string, productQty: 
   for (const line of bom.lines) {
     if (!line.componentProductId) continue;
     const grossQty = Math.ceil(materialNeed(line.quantity, line.wastePercent, productQty));
+    const childBom = findBom(data, line.componentProductId);
+    if (childBom?.isPhantom && !line.doNotExplode) {
+      needs.push(...netRequirements(data, line.componentProductId, grossQty));
+      continue;
+    }
     const availableQty = productStock(data, line.componentProductId);
     const inTransitQty = transitStock(data, line.componentProductId);
     needs.push({
@@ -60,11 +70,13 @@ export function netRequirements(data: StoreData, productId: string, productQty: 
 }
 
 // Buat work order anak untuk komponen yang kebutuhan bersihnya lebih dari nol.
+// Komponen phantom tidak pernah dibuatkan work order anak.
 export function planChildOrders(data: StoreData, parentOrder: WorkOrder): WorkOrder[] {
   const created: WorkOrder[] = [];
   for (const need of netRequirements(data, parentOrder.productId, parentOrder.quantity)) {
     if (need.netQty <= 0) continue;
     const childBom = findBom(data, need.productId);
+    if (childBom?.isPhantom) continue;
     const routing = childBom ? data.routings.find((item) => item.id === childBom.routingId) : undefined;
     const child: WorkOrder = {
       id: makeId("wo"), number: nextNumber(data, "workOrder", "WO"), orderId: parentOrder.orderId,

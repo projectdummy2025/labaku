@@ -41,11 +41,11 @@ export function buildSeedData(): StoreData {
       { id: "prd-6", name: "Talenan Final (Packing dan Aksesoris)", sku: "PRD-006", category: "Furniture", price: 950000, leadTimeDays: 7, minimumOrder: 5, source: "Manufactured", productionMode: "MTO", productLevel: "Final", description: "Talenan final, hanya packing dan aksesoris", materialNote: "Talenan finishing dan aksesoris", dimensions: "120x60x75 cm", weight: "10 kg", status: "Active" }
     ],
     billOfMaterials: [
-      { id: "bom-1", name: "BOM Talenan Standar v1", productId: "prd-1", version: "1.0", routingId: "rou-1", lines: [{ materialId: "mat-1", quantity: 8, unit: "kg", wastePercent: 5 }, { materialId: "mat-2", quantity: 0.5, unit: "kg", wastePercent: 10 }, { materialId: "mat-3", quantity: 16, unit: "pcs", wastePercent: 0 }], status: "Active", createdAt: "2026-11-15" },
-      { id: "bom-2", name: "BOM Talenan Oval Besar v1", productId: "prd-2", version: "1.0", routingId: "rou-1", lines: [{ materialId: "mat-1", quantity: 25, unit: "kg", wastePercent: 5 }, { materialId: "mat-3", quantity: 40, unit: "pcs", wastePercent: 0 }], status: "Active", createdAt: "2026-11-16" },
-      { id: "bom-3", name: "BOM Talenan Mentah (Row Body) v1", productId: "prd-4", version: "1.0", routingId: "rou-1", lines: [{ materialId: "mat-1", quantity: 6, unit: "kg", wastePercent: 5 }, { materialId: "mat-3", quantity: 8, unit: "pcs", wastePercent: 0 }], status: "Active", createdAt: "2026-11-17" },
-      { id: "bom-4", name: "BOM Talenan Finishing v1", productId: "prd-5", version: "1.0", routingId: "rou-3", lines: [{ materialId: "", componentProductId: "prd-4", quantity: 1, unit: "pcs", wastePercent: 2 }, { materialId: "mat-2", quantity: 0.4, unit: "kg", wastePercent: 10 }], status: "Active", createdAt: "2026-11-17" },
-      { id: "bom-5", name: "BOM Talenan Final (Packing dan Aksesoris) v1", productId: "prd-6", version: "1.0", routingId: "rou-1", lines: [{ materialId: "", componentProductId: "prd-5", quantity: 1, unit: "pcs", wastePercent: 0 }, { materialId: "mat-3", quantity: 4, unit: "pcs", wastePercent: 0 }], status: "Active", createdAt: "2026-11-17" }
+      { id: "bom-1", name: "BOM Talenan Standar v1", productId: "prd-1", version: "1.0", routingId: "rou-1", lines: [{ materialId: "mat-1", quantity: 8, unit: "kg", wastePercent: 5 }, { materialId: "mat-2", quantity: 0.5, unit: "kg", wastePercent: 10 }, { materialId: "mat-3", quantity: 16, unit: "pcs", wastePercent: 0 }], isDefault: true, status: "Active", createdAt: "2026-11-15" },
+      { id: "bom-2", name: "BOM Talenan Oval Besar v1", productId: "prd-2", version: "1.0", routingId: "rou-1", lines: [{ materialId: "mat-1", quantity: 25, unit: "kg", wastePercent: 5 }, { materialId: "mat-3", quantity: 40, unit: "pcs", wastePercent: 0 }], isDefault: true, status: "Active", createdAt: "2026-11-16" },
+      { id: "bom-3", name: "BOM Talenan Mentah (Row Body) v1", productId: "prd-4", version: "1.0", routingId: "rou-1", lines: [{ materialId: "mat-1", quantity: 6, unit: "kg", wastePercent: 5 }, { materialId: "mat-3", quantity: 8, unit: "pcs", wastePercent: 0 }], isDefault: true, status: "Active", createdAt: "2026-11-17" },
+      { id: "bom-4", name: "BOM Talenan Finishing v1", productId: "prd-5", version: "1.0", routingId: "rou-3", lines: [{ materialId: "", componentProductId: "prd-4", quantity: 1, unit: "pcs", wastePercent: 2 }, { materialId: "mat-2", quantity: 0.4, unit: "kg", wastePercent: 10 }], isDefault: true, status: "Active", createdAt: "2026-11-17" },
+      { id: "bom-5", name: "BOM Talenan Final (Packing dan Aksesoris) v1", productId: "prd-6", version: "1.0", routingId: "rou-1", lines: [{ materialId: "", componentProductId: "prd-5", quantity: 1, unit: "pcs", wastePercent: 0 }, { materialId: "mat-3", quantity: 4, unit: "pcs", wastePercent: 0 }], isDefault: true, status: "Active", createdAt: "2026-11-17" }
     ],
     routings: [
       { id: "rou-1", name: "Routing Talenan Standar", description: "Potong, bentuk, sanding, finishing 3M, packing", operations: [{ name: "Pemotongan Kayu", workCenter: "Sawmill", setupMinutes: 15, runMinutes: 30 }, { name: "Pembentukan", workCenter: "Shaping", setupMinutes: 10, runMinutes: 45 }, { name: "Amplas 3M", workCenter: "Finishing", setupMinutes: 20, runMinutes: 40 }, { name: "Packing dan Aksesoris", workCenter: "Packing", setupMinutes: 5, runMinutes: 25 }], status: "Active", createdAt: "2026-11-15" },
@@ -109,10 +109,10 @@ export function buildSeedData(): StoreData {
     ],
     company: { companyName: "Labaku Manufacturing", address: "Jl. Contoh No. 1, Jakarta", email: "halo@labaku.example", phone: "021-5550000", taxNumber: "00.000.000.0-000.000", taxRatePercent: 11, bankName: "Bank Contoh", bankAccount: "1234567890", bankHolder: "Labaku Manufacturing", invoiceTerms: "Pembayaran maks 7 hari", quoteTerms: "Harga berlaku 14 hari", purchaseTerms: "Barang diterima maks 3 hari kerja" },
     warehouses: [
-      { id: "wh-1", name: "Gudang Bahan", code: "WH-RAW", description: "Material mentah", kind: "Stage" },
-      { id: "wh-2", name: "Gudang Row Body", code: "WH-ROW", description: "Barang setengah jadi hasil sanding sampai 240", kind: "Stage" },
-      { id: "wh-4", name: "Gudang Finishing", code: "WH-FNS", description: "Barang setengah jadi hasil sampai amplas 3M", kind: "Stage" },
-      { id: "wh-3", name: "Gudang Produk Final", code: "WH-FIN", description: "Sudah packing dan aksesoris, siap kirim", kind: "Stage" }
+      { id: "wh-1", name: "Gudang Bahan", code: "WH-RAW", description: "Material mentah", kind: "Stage", bins: ["A1", "A2", "B1"] },
+      { id: "wh-2", name: "Gudang Row Body", code: "WH-ROW", description: "Barang setengah jadi hasil sanding sampai 240", kind: "Stage", bins: ["R1", "R2"] },
+      { id: "wh-4", name: "Gudang Finishing", code: "WH-FNS", description: "Barang setengah jadi hasil sampai amplas 3M", kind: "Stage", bins: ["F1", "F2"] },
+      { id: "wh-3", name: "Gudang Produk Final", code: "WH-FIN", description: "Sudah packing dan aksesoris, siap kirim", kind: "Stage", bins: ["P1", "P2"] }
     ],
     stockBalances: [
       { id: "bal-1", warehouseId: "wh-1", itemType: "Material", itemId: "mat-1", quantity: 500 },
@@ -131,17 +131,19 @@ export function buildSeedData(): StoreData {
     rejectRecords: [
       { id: "rej-1", sourceType: "Operation", sourceId: "wo-1", itemName: "Talenan Mentah (Row Body)", goodQuantity: 18, rejectQuantity: 2, reason: "Sanding tidak rata", followUp: "Rework", costImpact: 0, date: "2026-12-01" }
     ],
-    counters: { material: 4, vendor: 4, customer: 2, product: 6, bom: 5, routing: 4, rfq: 2, quote: 1, order: 1, workOrder: 1, materialRequest: 1, purchaseOrder: 1, invoice: 1, customRequest: 1, batch: 2, transaction: 2, receipt: 1, mutation: 1, opname: 0 },
+    counters: { material: 4, vendor: 4, customer: 2, product: 6, bom: 5, routing: 4, rfq: 2, quote: 1, order: 1, workOrder: 1, materialRequest: 1, purchaseOrder: 1, invoice: 1, customRequest: 1, batch: 2, transaction: 2, receipt: 1, mutation: 1, opname: 0, transfer: 0 },
     sessions: [],
     auditEntries: [],
     attachments: [],
     notifications: [],
+    transferOrders: [],
+    stockReservations: [],
     workCenters: [
-      { id: "wc-1", name: "Sawmill", dailyMinutes: 480 },
-      { id: "wc-2", name: "Shaping", dailyMinutes: 480 },
-      { id: "wc-3", name: "Sanding", dailyMinutes: 480 },
-      { id: "wc-4", name: "Finishing", dailyMinutes: 480 },
-      { id: "wc-5", name: "Packing", dailyMinutes: 480 }
+      { id: "wc-1", name: "Sawmill", dailyMinutes: 480, hourlyRate: 60000 },
+      { id: "wc-2", name: "Shaping", dailyMinutes: 480, hourlyRate: 60000 },
+      { id: "wc-3", name: "Sanding", dailyMinutes: 480, hourlyRate: 60000 },
+      { id: "wc-4", name: "Finishing", dailyMinutes: 480, hourlyRate: 60000 },
+      { id: "wc-5", name: "Packing", dailyMinutes: 480, hourlyRate: 60000 }
     ]
   };
 }

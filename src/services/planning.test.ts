@@ -1,7 +1,7 @@
 // Test perencanaan MRP berjenjang, kebutuhan bersih, kapasitas, warehouse tahap.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { consumeBatches, moveStock, releaseToVendor, stockBalance, subkonWarehouse, threeWayMatch, warehouseForLevel } from "./multiBom";
+import { confirmSubconReceipt, consumeBatches, inTransitQuantity, moveStock, releaseToVendor, stockBalance, subkonWarehouse, threeWayMatch, warehouseForLevel } from "./multiBom";
 import { netRequirements, planChildOrders, workCenterLoads } from "./planning";
 import { buildSeedData } from "./seedData";
 import type { PurchaseOrder, WorkOrder } from "@/types/models";
@@ -89,9 +89,15 @@ test("release to vendor memindahkan stok ke lokasi subkon dengan dokumen mutasi"
   assert.equal(releaseToVendor(data, "po-rel", ""), false);
   assert.equal(releaseToVendor(data, "po-rel", "att-1"), true);
   const location = subkonWarehouse(data, "ven-4");
-  assert.equal(stockBalance(data, location.id, "Product", "prd-5"), 5);
+  // Sesudah release: stok asal berkurang, kiriman dalam perjalanan, belum masuk subkon.
   assert.equal(stockBalance(data, "wh-4", "Product", "prd-5"), 5);
-  assert.ok(data.stockMutations.some((item) => item.sourceDocument === "PO-REL" && item.toWarehouseId === location.id));
+  assert.equal(stockBalance(data, location.id, "Product", "prd-5"), 0);
+  assert.equal(inTransitQuantity(data, location.id, "Product", "prd-5"), 5);
+  assert.ok(data.stockMutations.some((item) => item.sourceDocument === "PO-REL" && item.kind === "Transfer Out"));
+  // Vendor mengonfirmasi penerimaan: stok masuk lokasi Di Subkon.
+  assert.equal(confirmSubconReceipt(data, "po-rel"), true);
+  assert.equal(stockBalance(data, location.id, "Product", "prd-5"), 5);
+  assert.equal(inTransitQuantity(data, location.id, "Product", "prd-5"), 0);
 });
 
 test("mutasi stok mencatat dokumen sumber", () => {
@@ -107,4 +113,34 @@ test("3-ways match mismatch bila invoice vendor belum ada", () => {
   const result = threeWayMatch(data, "po-1");
   assert.equal(result.status, "Mismatch");
   assert.ok(result.detail.includes("Invoice vendor"));
+});
+
+test("kebutuhan bersih memecah komponen phantom ke komponen di bawahnya", () => {
+  const data = buildSeedData();
+  // Phantom berisi 1 row body per unit; final memakai phantom, bukan row body langsung.
+  data.products.push({ id: "prd-phantom", name: "Kit Row Body Phantom", sku: "PH-002", category: "Kit", price: 0, leadTimeDays: 0, minimumOrder: 1, source: "Manufactured", description: "", materialNote: "", dimensions: "", weight: "", status: "Active" });
+  data.billOfMaterials.push({ id: "bom-phantom", name: "BOM Kit Row Body Phantom v1", productId: "prd-phantom", version: "1.0", routingId: "rou-1", lines: [{ materialId: "", componentProductId: "prd-4", quantity: 1, unit: "pcs", wastePercent: 0 }], isDefault: true, isPhantom: true, status: "Active", createdAt: "2026-12-03" });
+  const finishingBom = data.billOfMaterials.find((item) => item.id === "bom-4");
+  assert.ok(finishingBom);
+  (finishingBom as NonNullable<typeof finishingBom>).lines[0] = { materialId: "", componentProductId: "prd-phantom", quantity: 1, unit: "pcs", wastePercent: 0 };
+  const needs = netRequirements(data, "prd-5", 30);
+  assert.equal(needs.some((need) => need.productId === "prd-phantom"), false);
+  const rowBody = needs.find((need) => need.productId === "prd-4");
+  assert.ok(rowBody);
+  assert.equal(rowBody?.grossQty, 30);
+  assert.equal(rowBody?.netQty, 5);
+});
+
+test("tidak ada work order anak untuk komponen phantom", () => {
+  const data = buildSeedData();
+  data.products.push({ id: "prd-phantom", name: "Kit Row Body Phantom", sku: "PH-002", category: "Kit", price: 0, leadTimeDays: 0, minimumOrder: 1, source: "Manufactured", description: "", materialNote: "", dimensions: "", weight: "", status: "Active" });
+  data.billOfMaterials.push({ id: "bom-phantom", name: "BOM Kit Row Body Phantom v1", productId: "prd-phantom", version: "1.0", routingId: "rou-1", lines: [{ materialId: "", componentProductId: "prd-4", quantity: 1, unit: "pcs", wastePercent: 0 }], isDefault: true, isPhantom: true, status: "Active", createdAt: "2026-12-03" });
+  const finishingBom = data.billOfMaterials.find((item) => item.id === "bom-4");
+  assert.ok(finishingBom);
+  (finishingBom as NonNullable<typeof finishingBom>).lines[0] = { materialId: "", componentProductId: "prd-phantom", quantity: 1, unit: "pcs", wastePercent: 0 };
+  const parent = makeWorkOrder("prd-5", 30);
+  data.workOrders.push(parent);
+  const children = planChildOrders(data, parent);
+  assert.equal(children.some((child) => child.productId === "prd-phantom"), false);
+  assert.ok(children.some((child) => child.productId === "prd-4"));
 });

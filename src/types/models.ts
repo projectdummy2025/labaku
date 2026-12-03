@@ -110,6 +110,17 @@ export interface BomLine {
   quantity: number;
   unit: string;
   wastePercent: number;
+  // Bila aktif, ledakan berhenti di komponen ini dan komponen diperlakukan
+  // sebagai item stok utuh (tidak dipecah ke BOM anaknya).
+  doNotExplode?: boolean;
+}
+
+// Baris hasil sampingan (scrap/by-product) di dalam BOM.
+// Nilai pemulihan mengurangi HPP per unit produk induk.
+export interface ScrapLine {
+  materialId: string;
+  quantity: number;
+  recoveryRatePercent: number;
 }
 
 // Bill of materials produk.
@@ -120,6 +131,11 @@ export interface BillOfMaterials {
   version: string;
   routingId: string;
   lines: BomLine[];
+  scrapLines?: ScrapLine[];
+  // BOM default yang dipilih otomatis untuk produk ini.
+  isDefault?: boolean;
+  // BOM phantom: pengelompokan logis, tidak distok, selalu dipecah ke induk.
+  isPhantom?: boolean;
   status: MasterStatus;
   createdAt: string;
 }
@@ -438,11 +454,13 @@ export interface NotificationItem {
   createdAt: string;
 }
 
-// Pusat kerja dengan kapasitas menit per hari.
+// Pusat kerja dengan kapasitas menit per hari dan tarif per jam.
 export interface WorkCenter {
   id: string;
   name: string;
   dailyMinutes: number;
+  // Tarif per jam work center untuk biaya proses; kosong berarti pakai tarif cadangan.
+  hourlyRate?: number;
 }
 
 // Aturan notifikasi per event.
@@ -522,6 +540,8 @@ export interface StoreData {
   attachments?: AttachmentRecord[];
   notifications?: NotificationItem[];
   workCenters?: WorkCenter[];
+  transferOrders?: TransferOrder[];
+  stockReservations?: StockReservation[];
 }
 
 // Gudang penyimpanan stok.
@@ -532,15 +552,19 @@ export interface Warehouse {
   description: string;
   kind?: string;
   vendorId?: string;
+  // Kode bin/rak di dalam gudang ini.
+  bins?: string[];
 }
 
-// Saldo stok satu item di satu gudang.
+// Saldo stok satu item di satu gudang, bisa per bin.
 export interface StockBalance {
   id: string;
   warehouseId: string;
   itemType: string;
   itemId: string;
   quantity: number;
+  // Kode bin; kosong berarti saldo tingkat gudang tanpa bin.
+  binCode?: string;
 }
 
 // Dokumen mutasi stok antar gudang.
@@ -556,12 +580,54 @@ export interface StockMutation {
   notes: string;
   sourceDocument?: string;
   batchId?: string;
+  binCode?: string;
+  // Jenis mutasi: Transfer, Adjustment, Issue, Receipt, atau kosong untuk mutasi lama.
+  kind?: string;
+  transferId?: string;
+}
+
+// Dokumen perpindahan stok antar gudang dengan status perjalanan.
+export interface TransferOrder {
+  id: string;
+  number: string;
+  fromWarehouseId: string;
+  toWarehouseId: string;
+  itemType: string;
+  itemId: string;
+  binCode?: string;
+  // Bin gudang tujuan; kosong berarti memakai binCode yang sama.
+  toBinCode?: string;
+  shippedQuantity: number;
+  receivedQuantity: number;
+  differenceQuantity: number;
+  status: string;
+  sourceDocument?: string;
+  workOrderId?: string;
+  purchaseOrderId?: string;
+  notes: string;
+  createdAt: string;
+  logs: string[];
+}
+
+// Reservasi stok untuk kebutuhan work order atau material request.
+export interface StockReservation {
+  id: string;
+  warehouseId: string;
+  itemType: string;
+  itemId: string;
+  binCode?: string;
+  quantity: number;
+  workOrderId?: string;
+  materialRequestId?: string;
+  status: string;
+  createdAt: string;
 }
 
 // Baris stok opname.
 export interface OpnameLine {
   itemType: string;
   itemId: string;
+  binCode?: string;
   systemQuantity: number;
   countedQuantity: number;
   difference: number;
