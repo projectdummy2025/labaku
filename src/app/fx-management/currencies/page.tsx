@@ -4,8 +4,8 @@ import { ListTable, PageHeader, Section } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman FX management.
-export default function FxPage() {
-  const data = readStore();
+export default async function FxPage() {
+  const data = await readStore();
   return (
     <div>
       <PageHeader title="FX Management" />

@@ -4,8 +4,8 @@ import { InfoRow, PageHeader, Section } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman company settings.
-export default function CompanySettingsPage() {
-  const data = readStore();
+export default async function CompanySettingsPage() {
+  const data = await readStore();
   const company = data.company;
   return (
     <div>

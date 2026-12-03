@@ -7,7 +7,7 @@ import { readStore } from "@/services/store";
 // Halaman procurement & AP report.
 export default async function ProcurementReportPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const params = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const rows = procurementReport(data, { fromDate: params.from ?? "", toDate: params.to ?? "" });
   return (
     <div>

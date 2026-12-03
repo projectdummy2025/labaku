@@ -5,7 +5,7 @@ import { readStore } from "@/services/store";
 // Halaman detail satu customer.
 export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = readStore();
+  const data = await readStore();
   const customer = data.customers.find((item) => item.id === id);
   if (!customer) return <p>Customer tidak ditemukan.</p>;
   return (

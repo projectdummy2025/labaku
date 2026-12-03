@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman buat routing.
-export default function CreateRoutingPage() {
-  const data = readStore();
+export default async function CreateRoutingPage() {
+  const data = await readStore();
   const centerOptions = (data.workCenters ?? []).map((center) => ({ value: center.name, label: center.name }));
   return (
     <div>

@@ -3,8 +3,8 @@ import { ListTable, PageHeader, StatusBadge, SummaryCard } from "@/components/ui
 import { readStore } from "@/services/store";
 
 // Halaman daftar work order.
-export default function WorkOrdersPage() {
-  const data = readStore();
+export default async function WorkOrdersPage() {
+  const data = await readStore();
   const statuses = ["Not Started", "Ready to Process", "In Progress", "Completed", "Cancelled"];
   const rows = data.workOrders.map((wo) => ({
     id: wo.id, href: "/work-orders/" + wo.id,

@@ -34,7 +34,7 @@ function BomTree({ data, productId, depth }: { data: StoreData; productId: strin
 export default async function BomDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const bom = data.billOfMaterials.find((item) => item.id === id);
   if (!bom) return <p>BOM tidak ditemukan.</p>;
   const routing = data.routings.find((item) => item.id === bom.routingId);

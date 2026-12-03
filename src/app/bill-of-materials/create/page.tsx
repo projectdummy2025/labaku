@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman buat BOM.
-export default function CreateBomPage() {
-  const data = readStore();
+export default async function CreateBomPage() {
+  const data = await readStore();
   return (
     <div>
       <PageHeader title="New Bill of Materials" />

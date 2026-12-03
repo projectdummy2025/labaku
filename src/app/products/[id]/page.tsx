@@ -7,7 +7,7 @@ import { readStore } from "@/services/store";
 // Halaman detail satu produk.
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = readStore();
+  const data = await readStore();
   const product = data.products.find((item) => item.id === id);
   if (!product) return <p>Produk tidak ditemukan.</p>;
   return (

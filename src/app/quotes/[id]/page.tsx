@@ -11,7 +11,7 @@ import { readStore } from "@/services/store";
 export default async function QuoteDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const quote = data.quotes.find((item) => item.id === id);
   if (!quote) return <p>Quote tidak ditemukan.</p>;
   const summary = salesSummary(quote.lines, quote.taxRatePercent);

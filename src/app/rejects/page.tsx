@@ -5,8 +5,8 @@ import { formatRupiah } from "@/services/calculations";
 import { readStore } from "@/services/store";
 
 // Halaman daftar reject.
-export default function RejectsPage() {
-  const data = readStore();
+export default async function RejectsPage() {
+  const data = await readStore();
   const rows = data.rejectRecords.map((record) => ({
     id: record.id,
     cells: [record.date, record.sourceType, record.itemName, record.goodQuantity, record.rejectQuantity, record.reason, record.followUp, formatRupiah(record.costImpact)]

@@ -4,8 +4,8 @@ import { formatRupiah } from "@/services/calculations";
 import { readStore } from "@/services/store";
 
 // Halaman daftar material.
-export default function MaterialsPage() {
-  const data = readStore();
+export default async function MaterialsPage() {
+  const data = await readStore();
   const rows = data.materials.map((material) => ({
     id: material.id,
     href: "/materials/" + material.id,

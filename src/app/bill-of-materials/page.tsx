@@ -4,8 +4,8 @@ import { bomLocked } from "@/services/multiBom";
 import { readStore } from "@/services/store";
 
 // Halaman daftar BOM.
-export default function BomPage() {
-  const data = readStore();
+export default async function BomPage() {
+  const data = await readStore();
   const rows = data.billOfMaterials.map((bom) => ({
     id: bom.id, href: "/bill-of-materials/" + bom.id,
     cells: [bom.name, data.products.find((p) => p.id === bom.productId)?.name ?? "-", bom.version, bom.isDefault ? "Default" : "-", bom.isPhantom ? "Phantom" : "-", bomLocked(data, bom.id) ? "Terkunci" : "Bisa diedit", <StatusBadge key="s" value={bom.status} />, bom.createdAt]

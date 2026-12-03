@@ -7,7 +7,7 @@ import { readStore } from "@/services/store";
 // Halaman work order monitoring.
 export default async function WorkOrderReportPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const params = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const summary = workOrderReport(data, { fromDate: params.from ?? "", toDate: params.to ?? "" });
   const loads = workCenterLoads(data);
   const rows = data.workOrders.map((wo) => {

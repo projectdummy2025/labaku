@@ -7,7 +7,7 @@ import { readStore } from "@/services/store";
 // Halaman katalog produk.
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { view } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const rows = data.products.map((product) => ({
     id: product.id, href: "/products/" + product.id,
     cells: [product.name, product.sku, product.category, formatRupiah(product.price), product.leadTimeDays + " hari", product.source, <StatusBadge key="s" value={product.status} />]

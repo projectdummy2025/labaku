@@ -7,7 +7,7 @@ import { readStore } from "@/services/store";
 export default async function MaterialRequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const request = data.materialRequests.find((item) => item.id === id);
   if (!request) return <p>Material request tidak ditemukan.</p>;
   const tabs = [

@@ -6,7 +6,7 @@ import { readStore } from "@/services/store";
 // Halaman detail satu vendor.
 export default async function VendorDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = readStore();
+  const data = await readStore();
   const vendor = data.vendors.find((item) => item.id === id);
   if (!vendor) return <p>Vendor tidak ditemukan.</p>;
   const orders = data.purchaseOrders.filter((item) => item.vendorId === id);

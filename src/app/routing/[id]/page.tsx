@@ -6,7 +6,7 @@ import { readStore } from "@/services/store";
 // Halaman detail satu routing.
 export default async function RoutingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = readStore();
+  const data = await readStore();
   const routing = data.routings.find((item) => item.id === id);
   if (!routing) return <p>Routing tidak ditemukan.</p>;
   const centers = data.workCenters ?? [];

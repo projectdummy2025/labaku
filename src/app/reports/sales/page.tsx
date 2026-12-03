@@ -6,7 +6,7 @@ import { readStore } from "@/services/store";
 // Halaman sales funnel report.
 export default async function SalesReportPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const params = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const rows = salesFunnel(data, { fromDate: params.from ?? "", toDate: params.to ?? "" });
   return (
     <div>

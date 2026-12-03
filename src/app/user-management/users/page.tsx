@@ -4,8 +4,8 @@ import { ListTable, PageHeader, StatusBadge } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman daftar pengguna.
-export default function UsersPage() {
-  const data = readStore();
+export default async function UsersPage() {
+  const data = await readStore();
   const rows = data.users.map((user) => ({ id: user.id, cells: [user.name, user.email, data.userGroups.find((g) => g.id === user.groupId)?.name ?? "-", <StatusBadge key="s" value={user.status} />] }));
   return (
     <div>

@@ -8,7 +8,7 @@ import { readStore } from "@/services/store";
 
 // Tangani GET PDF: ?type=quote&id=... atau ?type=invoice&id=...
 export async function GET(request: Request) {
-  const data = readStore();
+  const data = await readStore();
   const cookieStore = await cookies();
   const user = sessionUser(data, cookieStore.get(sessionCookie)?.value);
   if (!user) return NextResponse.json({ ok: false, error: "Belum login" }, { status: 401 });

@@ -4,8 +4,8 @@ import { ListTable, PageHeader, Section } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman daftar gudang.
-export default function WarehousesPage() {
-  const data = readStore();
+export default async function WarehousesPage() {
+  const data = await readStore();
   const warehouseOptions = data.warehouses.map((w) => ({ value: w.id, label: w.name }));
   const itemOptions = [
     ...data.materials.map((m) => ({ value: "Material:" + m.id, label: "Material - " + m.name })),

@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman buat material.
-export default function CreateMaterialPage() {
-  const data = readStore();
+export default async function CreateMaterialPage() {
+  const data = await readStore();
   return (
     <div>
       <PageHeader title="New Material" />

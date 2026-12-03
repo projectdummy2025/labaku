@@ -7,7 +7,7 @@ import { readStore } from "@/services/store";
 // Halaman edit satu BOM.
 export default async function EditBomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = readStore();
+  const data = await readStore();
   const bom = data.billOfMaterials.find((item) => item.id === id);
   if (!bom) return <p>BOM tidak ditemukan.</p>;
   if (bomLocked(data, bom.id)) {

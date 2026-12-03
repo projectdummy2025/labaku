@@ -10,7 +10,7 @@ import { readStore } from "@/services/store";
 export default async function WorkOrderDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const wo = data.workOrders.find((item) => item.id === id);
   if (!wo) return <p>Work order tidak ditemukan.</p>;
   const tabs = [

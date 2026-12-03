@@ -12,7 +12,7 @@ import { readStore } from "@/services/store";
 export default async function PurchaseOrderDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const po = data.purchaseOrders.find((item) => item.id === id);
   if (!po) return <p>Purchase order tidak ditemukan.</p>;
   const summary = salesSummary(po.lines.map((line) => ({ productId: "", productName: line.itemName, quantity: line.quantity, unitPrice: line.unitPrice, discountPercent: 0, notes: "" })), po.taxRatePercent);

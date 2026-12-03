@@ -8,7 +8,7 @@ import { readStore } from "@/services/store";
 // Halaman detail satu permintaan custom.
 export default async function CustomRequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = readStore();
+  const data = await readStore();
   const request = data.customRequests.find((item) => item.id === id);
   if (!request) return <p>Permintaan tidak ditemukan.</p>;
   return (

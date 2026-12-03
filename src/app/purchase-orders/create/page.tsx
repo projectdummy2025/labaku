@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman buat purchase order.
-export default function CreatePurchaseOrderPage() {
-  const data = readStore();
+export default async function CreatePurchaseOrderPage() {
+  const data = await readStore();
   return (
     <div>
       <PageHeader title="New Purchase Order" />

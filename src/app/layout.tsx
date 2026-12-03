@@ -13,7 +13,7 @@ export const metadata = { title: "Labaku Manufacturing", description: "Aplikasi 
 // Kerangka halaman utama; pengguna belum login diarahkan ke halaman login.
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
-  const user = sessionUser(readStore(), cookieStore.get(sessionCookie)?.value);
+  const user = sessionUser(await readStore(), cookieStore.get(sessionCookie)?.value);
   if (!user) {
     return (
       <html lang="id">

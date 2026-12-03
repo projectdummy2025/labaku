@@ -4,8 +4,8 @@ import { formatRupiah, salesSummary } from "@/services/calculations";
 import { readStore } from "@/services/store";
 
 // Halaman daftar purchase order.
-export default function PurchaseOrdersPage() {
-  const data = readStore();
+export default async function PurchaseOrdersPage() {
+  const data = await readStore();
   const statuses = ["Draft", "Waiting for Approval", "Issued", "Completed", "Need Revision", "Cancelled"];
   const rows = data.purchaseOrders.map((po) => {
     const total = salesSummary(po.lines.map((line) => ({ productId: "", productName: line.itemName, quantity: line.quantity, unitPrice: line.unitPrice, discountPercent: 0, notes: "" })), po.taxRatePercent).total;

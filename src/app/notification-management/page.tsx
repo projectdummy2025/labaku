@@ -4,8 +4,8 @@ import { ListTable, PageHeader, Section } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman notification management.
-export default function NotificationPage() {
-  const data = readStore();
+export default async function NotificationPage() {
+  const data = await readStore();
   const rows = data.notificationRules.map((rule) => ({
     id: rule.id,
     cells: [rule.event, rule.channel, rule.recipients, rule.enabled ? "Enabled" : "Disabled", <ActionButton key="a" action="toggleNotification" payload={{ ruleId: rule.id }} label="Toggle" tone="plain" />]

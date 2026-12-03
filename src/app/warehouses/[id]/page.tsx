@@ -6,9 +6,10 @@ import { TransferActions } from "@/components/TransferActions";
 import { ListTable, PageHeader } from "@/components/ui";
 import { readStore } from "@/services/store";
 import { availableStock, reservedQuantity, stockCard } from "@/services/warehouse";
+import type { StoreData } from "@/types/models";
 
 // Nama item dari tipe dan id.
-function itemName(data: ReturnType<typeof readStore>, itemType: string, itemId: string): string {
+function itemName(data: StoreData, itemType: string, itemId: string): string {
   if (itemType === "Material") return data.materials.find((m) => m.id === itemId)?.name ?? itemId;
   return data.products.find((p) => p.id === itemId)?.name ?? itemId;
 }
@@ -17,7 +18,7 @@ function itemName(data: ReturnType<typeof readStore>, itemType: string, itemId: 
 export default async function WarehouseDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const warehouse = data.warehouses.find((item) => item.id === id);
   if (!warehouse) return <p>Gudang tidak ditemukan.</p>;
   const balances = data.stockBalances.filter((item) => item.warehouseId === id);

@@ -9,7 +9,7 @@ import { readStore } from "@/services/store";
 export default async function InvoiceDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const invoice = data.invoices.find((item) => item.id === id);
   if (!invoice) return <p>Invoice tidak ditemukan.</p>;
   const summary = salesSummary(invoice.lines, invoice.taxRatePercent);

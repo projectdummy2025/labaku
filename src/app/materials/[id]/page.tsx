@@ -10,7 +10,7 @@ import { readStore } from "@/services/store";
 export default async function MaterialDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const material = data.materials.find((item) => item.id === id);
   if (!material) return <p>Material tidak ditemukan.</p>;
   const batches = data.stockBatches.filter((item) => item.materialId === id);

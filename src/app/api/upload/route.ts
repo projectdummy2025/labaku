@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { sessionCookie, sessionUser } from "@/services/auth";
-import { jsonRepository, makeId, nowText, readStore } from "@/services/store";
+import { activeRepository, makeId, nowText, readStore } from "@/services/store";
 
 // Tangani POST multipart: field file, entity, entityId.
 export async function POST(request: Request) {
   const cookieStore = await cookies();
-  const user = sessionUser(readStore(), cookieStore.get(sessionCookie)?.value);
+  const user = sessionUser(await readStore(), cookieStore.get(sessionCookie)?.value);
   if (!user) return NextResponse.json({ ok: false, error: "Belum login" }, { status: 401 });
   const form = await request.formData();
   const file = form.get("file");
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const uploadFolder = join(process.cwd(), "data", "uploads");
   mkdirSync(uploadFolder, { recursive: true });
   writeFileSync(join(uploadFolder, storedName), Buffer.from(await file.arrayBuffer()));
-  const attachmentId = jsonRepository.transact((data) => {
+  const attachmentId = await activeRepository.transact((data) => {
     const record = {
       id: makeId("att"), entity, entityId, fileName: file.name, storedName,
       sizeBytes: file.size, uploadedBy: user.name, createdAt: nowText()

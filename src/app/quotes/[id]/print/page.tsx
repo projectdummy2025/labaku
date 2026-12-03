@@ -5,7 +5,7 @@ import { readStore } from "@/services/store";
 // Halaman cetak satu quote.
 export default async function QuotePrintPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = readStore();
+  const data = await readStore();
   const quote = data.quotes.find((item) => item.id === id);
   if (!quote) return <p>Quote tidak ditemukan.</p>;
   const summary = salesSummary(quote.lines, quote.taxRatePercent);

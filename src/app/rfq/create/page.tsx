@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman buat RFQ.
-export default function CreateRfqPage() {
-  const data = readStore();
+export default async function CreateRfqPage() {
+  const data = await readStore();
   return (
     <div>
       <PageHeader title="New RFQ" />

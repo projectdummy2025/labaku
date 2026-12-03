@@ -7,7 +7,7 @@ import { LogoutButton } from "./LogoutButton";
 
 // Tampilkan bilah atas aplikasi dengan jumlah notifikasi belum dibaca.
 export async function TopBar() {
-  const data = readStore();
+  const data = await readStore();
   const cookieStore = await cookies();
   const user = sessionUser(data, cookieStore.get(sessionCookie)?.value);
   const unread = (data.notifications ?? []).filter((item) => !item.read).length;

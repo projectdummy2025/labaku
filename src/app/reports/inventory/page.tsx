@@ -5,8 +5,8 @@ import { inventoryReport } from "@/services/reports";
 import { readStore } from "@/services/store";
 
 // Halaman inventory report.
-export default function InventoryReportPage() {
-  const data = readStore();
+export default async function InventoryReportPage() {
+  const data = await readStore();
   const rows = inventoryReport(data);
   const totalValue = rows.reduce((sum, row) => sum + row.value, 0);
   const byClass = ["A", "B", "C"].map((cls) => ({ cls, value: data.materials.filter((m) => m.abcClass === cls).reduce((sum, m) => sum + m.stockQty * m.price, 0) }));

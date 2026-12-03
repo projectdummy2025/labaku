@@ -4,8 +4,8 @@ import { formatRupiah, salesSummary } from "@/services/calculations";
 import { readStore } from "@/services/store";
 
 // Halaman daftar invoice.
-export default function InvoicesPage() {
-  const data = readStore();
+export default async function InvoicesPage() {
+  const data = await readStore();
   const statuses = ["Issued", "Paid", "Void", "Cancelled", "Need Revision"];
   const rows = data.invoices.map((invoice) => {
     const order = data.orders.find((o) => o.id === invoice.orderId);

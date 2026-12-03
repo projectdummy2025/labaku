@@ -6,7 +6,7 @@ import { readStore } from "@/services/store";
 // Halaman order simulation dengan hasil dari query string.
 export default async function OrderSimulationPage({ searchParams }: { searchParams: Promise<{ productId?: string; quantity?: string }> }) {
   const { productId, quantity } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const qty = Number(quantity ?? 0);
   const product = data.products.find((item) => item.id === productId);
   const bom = product ? data.billOfMaterials.find((item) => item.productId === product.id) : undefined;

@@ -3,8 +3,8 @@ import { ListTable, PageHeader, StatusBadge, SummaryCard } from "@/components/ui
 import { readStore } from "@/services/store";
 
 // Halaman daftar RFQ.
-export default function RfqPage() {
-  const data = readStore();
+export default async function RfqPage() {
+  const data = await readStore();
   const statuses = ["New", "Draft", "Submitted", "Approved", "Rejected", "Need Revision"];
   const rows = data.requestsForQuote.map((rfq) => ({
     id: rfq.id, href: "/rfq/" + rfq.id,

@@ -7,7 +7,7 @@ import { actualCosting, bomLocked, cancelTransfer, changeBalance, createTransfer
 import { releaseReservation, reserveStock } from "@/services/warehouse";
 import { markRead, scanDueInvoices, scanLowStock, triggerNotification } from "@/services/notifications";
 import { recordAudit } from "@/services/audit";
-import { jsonRepository, makeId, nextNumber, todayText } from "@/services/store";
+import { activeRepository, makeId, nextNumber, todayText } from "@/services/store";
 import type { BomLine, PurchaseLine, RoutingOperation, SalesLine, ScrapLine, StoreData, WorkOrder } from "@/types/models";
 
 // Baca angka dari payload teks dengan aman.
@@ -378,7 +378,7 @@ export async function POST(request: Request) {
   }
   const cookieStore = await cookies();
   const token = cookieStore.get(sessionCookie)?.value;
-  const result = jsonRepository.transact((data) => {
+  const result = await activeRepository.transact((data) => {
     const user = sessionUser(data, token);
     if (!user) return { status: 401, error: "Belum login" };
     if (!canUser(data, user, permission.moduleName, permission.actionName)) {

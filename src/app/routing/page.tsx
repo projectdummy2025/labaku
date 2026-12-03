@@ -5,8 +5,8 @@ import { formatRupiah } from "@/services/calculations";
 import { readStore } from "@/services/store";
 
 // Halaman daftar routing.
-export default function RoutingPage() {
-  const data = readStore();
+export default async function RoutingPage() {
+  const data = await readStore();
   const rows = data.routings.map((routing) => ({ id: routing.id, href: "/routing/" + routing.id, cells: [routing.name, routing.description, <StatusBadge key="s" value={routing.status} />, routing.createdAt] }));
   const centers = data.workCenters ?? [];
   return (

@@ -5,7 +5,7 @@ import { readStore } from "@/services/store";
 // Halaman detail satu grup pengguna.
 export default async function UserGroupDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = readStore();
+  const data = await readStore();
   const group = data.userGroups.find((item) => item.id === id);
   if (!group) return <p>Grup tidak ditemukan.</p>;
   const members = data.users.filter((user) => user.groupId === id);

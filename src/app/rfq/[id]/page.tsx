@@ -10,7 +10,7 @@ import { readStore } from "@/services/store";
 export default async function RfqDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const data = readStore();
+  const data = await readStore();
   const rfq = data.requestsForQuote.find((item) => item.id === id);
   if (!rfq) return <p>RFQ tidak ditemukan.</p>;
   const quote = data.quotes.find((item) => item.rfqId === id);

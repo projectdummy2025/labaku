@@ -4,8 +4,8 @@ import { SummaryCard } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman dashboard utama.
-export default function DashboardPage() {
-  const data = readStore();
+export default async function DashboardPage() {
+  const data = await readStore();
   const needTodo = data.invoices.filter((item) => item.paymentStatus === "Waiting for Payment").length
     + data.materialRequests.filter((item) => item.status === "Pending").length
     + data.requestsForQuote.filter((item) => item.submissionStatus === "Submitted").length;

@@ -3,8 +3,8 @@ import { ListTable, PageHeader, StatusBadge, SummaryCard } from "@/components/ui
 import { readStore } from "@/services/store";
 
 // Halaman daftar order.
-export default function OrdersPage() {
-  const data = readStore();
+export default async function OrdersPage() {
+  const data = await readStore();
   const statuses = ["Not Started", "Waiting for Approval", "Need Revision", "Confirmed", "In Progress", "Ready to Ship", "On Shipping", "Completed", "Cancelled"];
   const rows = data.orders.map((order) => ({
     id: order.id, href: "/orders/" + order.id,

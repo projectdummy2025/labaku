@@ -3,8 +3,8 @@ import { ListTable, PageHeader, StatusBadge, SummaryCard } from "@/components/ui
 import { readStore } from "@/services/store";
 
 // Halaman daftar quote.
-export default function QuotesPage() {
-  const data = readStore();
+export default async function QuotesPage() {
+  const data = await readStore();
   const statuses = ["Draft", "Submitted", "Issued", "Approved", "Rejected", "Need Revision"];
   const rows = data.quotes.map((quote) => ({
     id: quote.id, href: "/quotes/" + quote.id,
