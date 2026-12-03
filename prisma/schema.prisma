@@ -1,343 +1,527 @@
 // Skema database relasional Labaku untuk jalur migrasi dari JSON lokal.
-// Dev lokal tetap berjalan tanpa database eksternal lewat repository JSON;
-// skema ini dipakai saat berpindah ke PostgreSQL (DATABASE_URL).
+// Database aktif: SQLite lewat DATABASE_URL. Bila DATABASE_URL kosong,
+// aplikasi tetap memakai repository JSON lokal tanpa database eksternal.
+// Konvensi penamaan: nama tabel dan kolom lowercase snake_case lewat
+// @@map dan @map; nama model dan field di TypeScript tidak berubah.
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
 model Material {
-  id                String  @id
-  name              String
-  code              String  @unique
-  unit              String
-  vendorId          String
-  price             Int
-  stockQty          Float
-  lowStockThreshold Float
-  abcClass          String
-  description       String
-  status            String
+  id                String @id @map("id")
+  name              String @map("name")
+  code              String @unique @map("code")
+  unit              String @map("unit")
+  vendorId          String @map("vendor_id")
+  price             Int    @map("price")
+  stockQty          Float  @map("stock_qty")
+  lowStockThreshold Float  @map("low_stock_threshold")
+  abcClass          String @map("abc_class")
+  description       String @map("description")
+  status            String @map("status")
+
+  @@map("materials")
 }
 
 model StockBatch {
-  id           String @id
-  materialId   String
-  batchType    String
-  sourcePo     String
-  receivedDate String
-  quantity     Float
-  remainingQty Float
-  costPerUnit  Int
-  status       String
+  id           String @id @map("id")
+  materialId   String @map("material_id")
+  batchType    String @map("batch_type")
+  sourcePo     String @map("source_po")
+  receivedDate String @map("received_date")
+  quantity     Float  @map("quantity")
+  remainingQty Float  @map("remaining_qty")
+  costPerUnit  Int    @map("cost_per_unit")
+  status       String @map("status")
+
+  @@map("stock_batches")
+}
+
+model StockTransaction {
+  id           String @id @map("id")
+  materialId   String @map("material_id")
+  date         String @map("date")
+  type         String @map("type")
+  quantity     Float  @map("quantity")
+  reference    String @map("reference")
+  balanceAfter Float  @map("balance_after")
+  notes        String @map("notes")
+
+  @@map("stock_transactions")
 }
 
 model Vendor {
-  id                 String @id
-  name               String
-  email              String
-  phone              String
-  country            String
-  address            String
-  registrationType   String
-  registrationNumber String
-  taxNumber          String
-  status             String
+  id                 String @id @map("id")
+  name               String @map("name")
+  email              String @map("email")
+  phone              String @map("phone")
+  country            String @map("country")
+  address            String @map("address")
+  registrationType   String @map("registration_type")
+  registrationNumber String @map("registration_number")
+  taxNumber          String @map("tax_number")
+  status             String @map("status")
+
+  @@map("vendors")
 }
 
 model Customer {
-  id               String @id
-  name             String
-  email            String
-  phone            String
-  country          String
-  address          String
-  tag              String
-  identifierType   String
-  identifierNumber String
-  screeningStatus  String
-  persons          Json
-  status           String
+  id               String @id @map("id")
+  name             String @map("name")
+  email            String @map("email")
+  phone            String @map("phone")
+  country          String @map("country")
+  address          String @map("address")
+  tag              String @map("tag")
+  identifierType   String @map("identifier_type")
+  identifierNumber String @map("identifier_number")
+  screeningStatus  String @map("screening_status")
+  persons          Json   @map("persons")
+  status           String @map("status")
+
+  @@map("customers")
 }
 
 model Product {
-  id             String  @id
-  name           String
-  sku            String  @unique
-  category       String
-  price          Int
-  leadTimeDays   Int
-  minimumOrder   Int
-  source         String
-  productionMode String?
-  productLevel   String?
-  description    String
-  materialNote   String
-  dimensions     String
-  weight         String
-  status         String
+  id             String  @id @map("id")
+  name           String  @map("name")
+  sku            String  @unique @map("sku")
+  category       String  @map("category")
+  price          Int     @map("price")
+  leadTimeDays   Int     @map("lead_time_days")
+  minimumOrder   Int     @map("minimum_order")
+  source         String  @map("source")
+  productionMode String? @map("production_mode")
+  productLevel   String? @map("product_level")
+  description    String  @map("description")
+  materialNote   String  @map("material_note")
+  dimensions     String  @map("dimensions")
+  weight         String  @map("weight")
+  status         String  @map("status")
+
+  @@map("products")
 }
 
 model BillOfMaterials {
-  id        String @id
-  name      String
-  productId String
-  version   String
-  routingId String
-  lines     Json
-  status    String
-  createdAt String
+  id         String   @id @map("id")
+  name       String   @map("name")
+  productId  String   @map("product_id")
+  version    String   @map("version")
+  routingId  String   @map("routing_id")
+  lines      Json     @map("lines")
+  scrapLines Json?    @map("scrap_lines")
+  isDefault  Boolean? @map("is_default")
+  isPhantom  Boolean? @map("is_phantom")
+  status     String   @map("status")
+  createdAt  String   @map("created_at")
+
+  @@map("bill_of_materials")
 }
 
 model Routing {
-  id          String @id
-  name        String
-  description String
-  operations  Json
-  status      String
-  createdAt   String
+  id          String @id @map("id")
+  name        String @map("name")
+  description String @map("description")
+  operations  Json   @map("operations")
+  status      String @map("status")
+  createdAt   String @map("created_at")
+
+  @@map("routings")
 }
 
 model RequestForQuote {
-  id                   String @id
-  number               String @unique
-  customerId           String
-  rfqDate              String
-  expectedDeliveryDate String
-  source               String
-  notes                String
-  lines                Json
-  submissionStatus     String
-  processingStatus     String
-  createdBy            String
-  createdAt            String
-  logs                 Json
+  id                   String @id @map("id")
+  number               String @unique @map("number")
+  customerId           String @map("customer_id")
+  rfqDate              String @map("rfq_date")
+  expectedDeliveryDate String @map("expected_delivery_date")
+  source               String @map("source")
+  notes                String @map("notes")
+  lines                Json   @map("lines")
+  submissionStatus     String @map("submission_status")
+  processingStatus     String @map("processing_status")
+  createdBy            String @map("created_by")
+  createdAt            String @map("created_at")
+  logs                 Json   @map("logs")
+
+  @@map("requests_for_quote")
 }
 
 model Quote {
-  id                 String @id
-  number             String @unique
-  rfqId              String
-  customerId         String
-  currency           String
-  downPaymentPercent Int
-  validUntil         String
-  taxRatePercent     Int
-  lines              Json
-  approvalStatus     String
-  status             String
-  createdBy          String
-  createdAt          String
-  logs               Json
+  id                 String @id @map("id")
+  number             String @unique @map("number")
+  rfqId              String @map("rfq_id")
+  customerId         String @map("customer_id")
+  currency           String @map("currency")
+  downPaymentPercent Int    @map("down_payment_percent")
+  validUntil         String @map("valid_until")
+  taxRatePercent     Int    @map("tax_rate_percent")
+  lines              Json   @map("lines")
+  approvalStatus     String @map("approval_status")
+  status             String @map("status")
+  createdBy          String @map("created_by")
+  createdAt          String @map("created_at")
+  logs               Json   @map("logs")
+
+  @@map("quotes")
 }
 
 model SalesOrder {
-  id                  String @id
-  number              String @unique
-  quoteId             String
-  customerId          String
-  purchaseOrderNumber String
-  priority            String
-  plannedStart        String
-  plannedEnd          String
-  actualStart         String
-  actualEnd           String
-  remarks             String
-  lines               Json
-  shipment            Json
-  status              String
-  createdBy           String
-  createdAt           String
-  logs                Json
+  id                  String @id @map("id")
+  number              String @unique @map("number")
+  quoteId             String @map("quote_id")
+  customerId          String @map("customer_id")
+  purchaseOrderNumber String @map("purchase_order_number")
+  priority            String @map("priority")
+  plannedStart        String @map("planned_start")
+  plannedEnd          String @map("planned_end")
+  actualStart         String @map("actual_start")
+  actualEnd           String @map("actual_end")
+  remarks             String @map("remarks")
+  lines               Json   @map("lines")
+  shipment            Json   @map("shipment")
+  status              String @map("status")
+  createdBy           String @map("created_by")
+  createdAt           String @map("created_at")
+  logs                Json   @map("logs")
+
+  @@map("sales_orders")
 }
 
 model WorkOrder {
-  id                String  @id
-  number            String  @unique
-  orderId           String
-  parentWorkOrderId String?
-  productId         String
-  quantity          Float
-  priority          String
-  plannedDate       String
-  operations        Json
-  materials         Json
-  costing           Json
-  subcontract       Json?
-  productionMode    String?
-  status            String
-  createdBy         String
-  createdAt         String
-  logs              Json
+  id                String  @id @map("id")
+  number            String  @unique @map("number")
+  orderId           String  @map("order_id")
+  parentWorkOrderId String? @map("parent_work_order_id")
+  productId         String  @map("product_id")
+  quantity          Float   @map("quantity")
+  priority          String  @map("priority")
+  plannedDate       String  @map("planned_date")
+  operations        Json    @map("operations")
+  materials         Json    @map("materials")
+  costing           Json    @map("costing")
+  subcontract       Json?   @map("subcontract")
+  productionMode    String? @map("production_mode")
+  status            String  @map("status")
+  createdBy         String  @map("created_by")
+  createdAt         String  @map("created_at")
+  logs              Json    @map("logs")
+
+  @@map("work_orders")
 }
 
 model MaterialRequest {
-  id            String @id
-  number        String @unique
-  workOrderId   String
-  requestedBy   String
-  requestedDate String
-  lines         Json
-  status        String
-  logs          Json
+  id            String @id @map("id")
+  number        String @unique @map("number")
+  workOrderId   String @map("work_order_id")
+  requestedBy   String @map("requested_by")
+  requestedDate String @map("requested_date")
+  lines         Json   @map("lines")
+  status        String @map("status")
+  logs          Json   @map("logs")
+
+  @@map("material_requests")
 }
 
 model PurchaseOrder {
-  id                  String  @id
-  number              String  @unique
-  vendorId            String
-  poDate              String
-  expectedDeliveryDate String
-  currency            String
-  taxRatePercent      Int
-  lines               Json
-  receipts            Json
-  poType              String?
-  sentItemName        String?
-  sentQuantity        Float?
-  returnedQuantity    Float?
-  serviceCostPerUnit  Int?
-  vendorStatus        String?
-  released            Boolean?
-  proofAttachmentId   String?
-  vendorInvoiceNumber String?
-  vendorInvoiceAmount Int?
-  notes               String
-  paymentStatus       String
-  status              String
-  createdAt           String
-  logs                Json
+  id                   String   @id @map("id")
+  number               String   @unique @map("number")
+  vendorId             String   @map("vendor_id")
+  poDate               String   @map("po_date")
+  expectedDeliveryDate String   @map("expected_delivery_date")
+  currency             String   @map("currency")
+  taxRatePercent       Int      @map("tax_rate_percent")
+  lines                Json     @map("lines")
+  receipts             Json     @map("receipts")
+  poType               String?  @map("po_type")
+  sentItemName         String?  @map("sent_item_name")
+  sentQuantity         Float?   @map("sent_quantity")
+  returnedQuantity     Float?   @map("returned_quantity")
+  serviceCostPerUnit   Int?     @map("service_cost_per_unit")
+  vendorStatus         String?  @map("vendor_status")
+  released             Boolean? @map("released")
+  proofAttachmentId    String?  @map("proof_attachment_id")
+  vendorInvoiceNumber  String?  @map("vendor_invoice_number")
+  vendorInvoiceAmount  Int?     @map("vendor_invoice_amount")
+  notes                String   @map("notes")
+  paymentStatus        String   @map("payment_status")
+  status               String   @map("status")
+  createdAt            String   @map("created_at")
+  logs                 Json     @map("logs")
+
+  @@map("purchase_orders")
 }
 
 model Invoice {
-  id             String @id
-  number         String @unique
-  orderId        String
-  type           String
-  issueDate      String
-  dueDate        String
-  taxRatePercent Int
-  lines          Json
-  paymentStatus  String
-  status         String
-  logs           Json
+  id             String @id @map("id")
+  number         String @unique @map("number")
+  orderId        String @map("order_id")
+  type           String @map("type")
+  issueDate      String @map("issue_date")
+  dueDate        String @map("due_date")
+  taxRatePercent Int    @map("tax_rate_percent")
+  lines          Json   @map("lines")
+  paymentStatus  String @map("payment_status")
+  status         String @map("status")
+  logs           Json   @map("logs")
+
+  @@map("invoices")
 }
 
-model Warehouse {
-  id          String  @id
-  name        String
-  code        String  @unique
-  description String
-  kind        String?
-  vendorId    String?
-}
+model CustomRequest {
+  id                String @id @map("id")
+  number            String @unique @map("number")
+  rfqId             String @map("rfq_id")
+  customerId        String @map("customer_id")
+  requestedName     String @map("requested_name")
+  requestedQuantity Float  @map("requested_quantity")
+  specification     String @map("specification")
+  status            String @map("status")
+  createdBy         String @map("created_by")
+  createdAt         String @map("created_at")
 
-model StockBalance {
-  id          String @id
-  warehouseId String
-  itemType    String
-  itemId      String
-  quantity    Float
-
-  @@unique([warehouseId, itemType, itemId])
-}
-
-model StockMutation {
-  id              String  @id
-  number          String  @unique
-  fromWarehouseId String
-  toWarehouseId   String
-  itemType        String
-  itemId          String
-  quantity        Float
-  date            String
-  notes           String
-  sourceDocument  String?
-  batchId         String?
-}
-
-model StockOpname {
-  id          String @id
-  number      String @unique
-  warehouseId String
-  date        String
-  lines       Json
-  notes       String
-}
-
-model RejectRecord {
-  id             String @id
-  sourceType     String
-  sourceId       String
-  itemName       String
-  goodQuantity   Float
-  rejectQuantity Float
-  reason         String
-  followUp       String
-  costImpact     Int
-  date           String
-}
-
-model AppUser {
-  id           String  @id
-  name         String
-  email        String  @unique
-  groupId      String
-  status       String
-  passwordHash String?
+  @@map("custom_requests")
 }
 
 model UserGroup {
-  id          String @id
-  name        String
-  description String
-  permissions Json
-  createdAt   String
+  id          String @id @map("id")
+  name        String @map("name")
+  description String @map("description")
+  permissions Json   @map("permissions")
+  createdAt   String @map("created_at")
+
+  @@map("user_groups")
+}
+
+model AppUser {
+  id           String  @id @map("id")
+  name         String  @map("name")
+  email        String  @unique @map("email")
+  groupId      String  @map("group_id")
+  status       String  @map("status")
+  passwordHash String? @map("password_hash")
+
+  @@map("app_users")
 }
 
 model SessionRecord {
-  id        String @id
-  userId    String
-  tokenHash String @unique
-  createdAt String
-  expiresAt String
+  id        String @id @map("id")
+  userId    String @map("user_id")
+  tokenHash String @unique @map("token_hash")
+  createdAt String @map("created_at")
+  expiresAt String @map("expires_at")
+
+  @@map("session_records")
 }
 
 model AuditEntry {
-  id        String @id
-  actor     String
-  entity    String
-  entityId  String
-  action    String
-  detail    String
-  createdAt String
+  id        String @id @map("id")
+  actor     String @map("actor")
+  entity    String @map("entity")
+  entityId  String @map("entity_id")
+  action    String @map("action")
+  detail    String @map("detail")
+  createdAt String @map("created_at")
+
+  @@map("audit_entries")
 }
 
 model AttachmentRecord {
-  id         String @id
-  entity     String
-  entityId   String
-  fileName   String
-  storedName String
-  sizeBytes  Int
-  uploadedBy String
-  createdAt  String
+  id         String @id @map("id")
+  entity     String @map("entity")
+  entityId   String @map("entity_id")
+  fileName   String @map("file_name")
+  storedName String @map("stored_name")
+  sizeBytes  Int    @map("size_bytes")
+  uploadedBy String @map("uploaded_by")
+  createdAt  String @map("created_at")
+
+  @@map("attachment_records")
 }
 
 model NotificationItem {
-  id         String  @id
-  event      String
-  message    String
-  recipients String
-  read       Boolean
-  createdAt  String
+  id         String  @id @map("id")
+  event      String  @map("event")
+  message    String  @map("message")
+  recipients String  @map("recipients")
+  read       Boolean @map("read")
+  createdAt  String  @map("created_at")
+
+  @@map("notification_items")
+}
+
+model NotificationRule {
+  id         String  @id @map("id")
+  event      String  @map("event")
+  channel    String  @map("channel")
+  recipients String  @map("recipients")
+  enabled    Boolean @map("enabled")
+
+  @@map("notification_rules")
+}
+
+model WorkCenter {
+  id           String @id @map("id")
+  name         String @map("name")
+  dailyMinutes Int    @map("daily_minutes")
+  hourlyRate   Float? @map("hourly_rate")
+
+  @@map("work_centers")
+}
+
+model Currency {
+  id     String  @id @map("id")
+  code   String  @unique @map("code")
+  name   String  @map("name")
+  active Boolean @map("active")
+
+  @@map("currencies")
+}
+
+model ExchangeRate {
+  id            String @id @map("id")
+  fromCode      String @map("from_code")
+  toCode        String @map("to_code")
+  rate          Float  @map("rate")
+  effectiveDate String @map("effective_date")
+
+  @@map("exchange_rates")
+}
+
+// Pengaturan perusahaan: satu baris tunggal dengan id tetap "company".
+model CompanySettings {
+  id             String @id @map("id")
+  companyName    String @map("company_name")
+  address        String @map("address")
+  email          String @map("email")
+  phone          String @map("phone")
+  taxNumber      String @map("tax_number")
+  taxRatePercent Int    @map("tax_rate_percent")
+  bankName       String @map("bank_name")
+  bankAccount    String @map("bank_account")
+  bankHolder     String @map("bank_holder")
+  invoiceTerms   String @map("invoice_terms")
+  quoteTerms     String @map("quote_terms")
+  purchaseTerms  String @map("purchase_terms")
+
+  @@map("company_settings")
+}
+
+model Warehouse {
+  id          String  @id @map("id")
+  name        String  @map("name")
+  code        String  @unique @map("code")
+  description String  @map("description")
+  kind        String? @map("kind")
+  vendorId    String? @map("vendor_id")
+  bins        Json?   @map("bins")
+
+  @@map("warehouses")
+}
+
+model StockBalance {
+  id          String  @id @map("id")
+  warehouseId String  @map("warehouse_id")
+  itemType    String  @map("item_type")
+  itemId      String  @map("item_id")
+  quantity    Float   @map("quantity")
+  binCode     String? @map("bin_code")
+
+  @@unique([warehouseId, itemType, itemId, binCode])
+  @@map("stock_balances")
+}
+
+model StockMutation {
+  id              String  @id @map("id")
+  number          String  @unique @map("number")
+  fromWarehouseId String  @map("from_warehouse_id")
+  toWarehouseId   String  @map("to_warehouse_id")
+  itemType        String  @map("item_type")
+  itemId          String  @map("item_id")
+  quantity        Float   @map("quantity")
+  date            String  @map("date")
+  notes           String  @map("notes")
+  sourceDocument  String? @map("source_document")
+  batchId         String? @map("batch_id")
+  binCode         String? @map("bin_code")
+  kind            String? @map("kind")
+  transferId      String? @map("transfer_id")
+
+  @@map("stock_mutations")
+}
+
+model TransferOrder {
+  id                 String  @id @map("id")
+  number             String  @unique @map("number")
+  fromWarehouseId    String  @map("from_warehouse_id")
+  toWarehouseId      String  @map("to_warehouse_id")
+  itemType           String  @map("item_type")
+  itemId             String  @map("item_id")
+  binCode            String? @map("bin_code")
+  toBinCode          String? @map("to_bin_code")
+  shippedQuantity    Float   @map("shipped_quantity")
+  receivedQuantity   Float   @map("received_quantity")
+  differenceQuantity Float   @map("difference_quantity")
+  status             String  @map("status")
+  sourceDocument     String? @map("source_document")
+  workOrderId        String? @map("work_order_id")
+  purchaseOrderId    String? @map("purchase_order_id")
+  notes              String  @map("notes")
+  createdAt          String  @map("created_at")
+  logs               Json    @map("logs")
+
+  @@map("transfer_orders")
+}
+
+model StockReservation {
+  id                String  @id @map("id")
+  warehouseId       String  @map("warehouse_id")
+  itemType          String  @map("item_type")
+  itemId            String  @map("item_id")
+  binCode           String? @map("bin_code")
+  quantity          Float   @map("quantity")
+  workOrderId       String? @map("work_order_id")
+  materialRequestId String? @map("material_request_id")
+  status            String  @map("status")
+  createdAt         String  @map("created_at")
+
+  @@map("stock_reservations")
+}
+
+model StockOpname {
+  id          String @id @map("id")
+  number      String @unique @map("number")
+  warehouseId String @map("warehouse_id")
+  date        String @map("date")
+  lines       Json   @map("lines")
+  notes       String @map("notes")
+
+  @@map("stock_opnames")
+}
+
+model RejectRecord {
+  id             String @id @map("id")
+  sourceType     String @map("source_type")
+  sourceId       String @map("source_id")
+  itemName       String @map("item_name")
+  goodQuantity   Float  @map("good_quantity")
+  rejectQuantity Float  @map("reject_quantity")
+  reason         String @map("reason")
+  followUp       String @map("follow_up")
+  costImpact     Int    @map("cost_impact")
+  date           String @map("date")
+
+  @@map("reject_records")
 }
 
 model DocumentCounter {
-  key   String @id
-  value Int
+  key   String @id @map("key")
+  value Int    @map("value")
+
+  @@map("document_counters")
 }
