@@ -1,10 +1,12 @@
 // Lapisan data lokal: satu file JSON di folder data/, diisi seed bila kosong.
 // Seluruh akses data melewati antarmuka repository di file ini, sehingga
-// jalur migrasi ke database relasional (Prisma + PostgreSQL) tinggal
-// mengganti implementasi repository tanpa mengubah layanan bisnis.
+// jalur migrasi ke database relasional tinggal mengganti implementasi
+// repository tanpa mengubah layanan bisnis. Bila DATABASE_URL terisi,
+// repository Prisma dan SQLite dipakai; bila kosong, JSON lokal dipakai.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { StoreData } from "@/types/models";
+import { prismaRepository } from "./prismaStore";
 import { buildSeedData } from "./seedData";
 
 // Path file store relatif terhadap root proyek.
@@ -18,9 +20,9 @@ export function logMessage(message: string): void {
 
 // Antarmuka penyimpanan: kontrak yang sama untuk JSON lokal dan database.
 export interface StoreRepository {
-  readAll(): StoreData;
-  writeAll(data: StoreData): void;
-  transact<T>(work: (data: StoreData) => T): T;
+  readAll(): Promise<StoreData>;
+  writeAll(data: StoreData): Promise<void>;
+  transact<T>(work: (data: StoreData) => T): Promise<T>;
 }
 
 // Lengkapi koleksi baru pada data lama agar store lama tetap terbaca.
@@ -36,39 +38,44 @@ function ensureCollections(data: StoreData): StoreData {
 // Implementasi repository berbasis file JSON lokal.
 export const jsonRepository: StoreRepository = {
   // Baca seluruh data; buat dari seed bila file belum ada.
-  readAll(): StoreData {
+  async readAll(): Promise<StoreData> {
     if (!existsSync(storePath)) {
       const seed = ensureCollections(buildSeedData());
-      jsonRepository.writeAll(seed);
+      await jsonRepository.writeAll(seed);
       return seed;
     }
     const raw = readFileSync(storePath, "utf8");
     return ensureCollections(JSON.parse(raw) as StoreData);
   },
   // Tulis seluruh data secara atomik: tulis file sementara lalu rename.
-  writeAll(data: StoreData): void {
+  async writeAll(data: StoreData): Promise<void> {
     mkdirSync(join(process.cwd(), "data"), { recursive: true });
     const tempPath = storePath + ".tmp";
     writeFileSync(tempPath, JSON.stringify(data, null, 2), "utf8");
     renameSync(tempPath, storePath);
   },
   // Jalankan mutasi sebagai satu transaksi: bila gagal, tidak ada yang tertulis.
-  transact<T>(work: (data: StoreData) => T): T {
-    const data = jsonRepository.readAll();
+  async transact<T>(work: (data: StoreData) => T): Promise<T> {
+    const data = await jsonRepository.readAll();
     const result = work(data);
-    jsonRepository.writeAll(data);
+    await jsonRepository.writeAll(data);
     return result;
   }
 };
 
+// Repository aktif dipilih lewat DATABASE_URL: terisi berarti Prisma SQLite.
+export const activeRepository: StoreRepository = process.env.DATABASE_URL
+  ? prismaRepository
+  : jsonRepository;
+
 // Baca seluruh data lewat repository aktif.
-export function readStore(): StoreData {
-  return jsonRepository.readAll();
+export function readStore(): Promise<StoreData> {
+  return activeRepository.readAll();
 }
 
 // Tulis seluruh data lewat repository aktif.
-export function writeStore(data: StoreData): void {
-  jsonRepository.writeAll(data);
+export function writeStore(data: StoreData): Promise<void> {
+  return activeRepository.writeAll(data);
 }
 
 // Buat id unik sederhana dari awalan dan angka acak waktu.
