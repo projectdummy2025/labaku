@@ -3,11 +3,12 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { canUser, sessionCookie, sessionUser } from "@/services/auth";
 import { adjustStock, approveQuote, approveRfq, changeOrderStatus, changeWorkOrderStatus, completeCustomRequest, confirmOrder, createMaterialRequest, createOrderInvoice, verifyPayment } from "@/services/workflow";
-import { actualCosting, changeBalance, explodeBom, findBom, mutateStock, receiveSubcontract, recordReject, releaseToVendor, runOpname, warehouseForLevel } from "@/services/multiBom";
+import { actualCosting, bomLocked, cancelTransfer, changeBalance, createTransfer, explodeBom, findBom, mutateStock, newBomVersion, receiveSubcontract, receiveTransfer, recordReject, releaseToVendor, replaceComponent, runOpname, setDefaultBom, shipTransfer, warehouseForLevel } from "@/services/multiBom";
+import { releaseReservation, reserveStock } from "@/services/warehouse";
 import { markRead, scanDueInvoices, scanLowStock, triggerNotification } from "@/services/notifications";
 import { recordAudit } from "@/services/audit";
 import { jsonRepository, makeId, nextNumber, todayText } from "@/services/store";
-import type { BomLine, PurchaseLine, RoutingOperation, SalesLine, StoreData, WorkOrder } from "@/types/models";
+import type { BomLine, PurchaseLine, RoutingOperation, SalesLine, ScrapLine, StoreData, WorkOrder } from "@/types/models";
 
 // Baca angka dari payload teks dengan aman.
 function num(value: string | undefined, fallback: number): number {
@@ -63,7 +64,18 @@ const actionPermissions: Record<string, { moduleName: string; actionName: string
   createStockWorkOrder: { moduleName: "Manufacturing", actionName: "Create" },
   receiveRowBody: { moduleName: "Procurement", actionName: "Edit" },
   markNotificationRead: { moduleName: "Materials", actionName: "View" },
-  scanNotifications: { moduleName: "Materials", actionName: "View" }
+  scanNotifications: { moduleName: "Materials", actionName: "View" },
+  createTransfer: { moduleName: "Materials", actionName: "Create" },
+  shipTransfer: { moduleName: "Materials", actionName: "Edit" },
+  receiveTransfer: { moduleName: "Materials", actionName: "Edit" },
+  cancelTransfer: { moduleName: "Materials", actionName: "Edit" },
+  reserveStock: { moduleName: "Materials", actionName: "Create" },
+  releaseReservation: { moduleName: "Materials", actionName: "Edit" },
+  newBomVersion: { moduleName: "Manufacturing", actionName: "Create" },
+  setDefaultBom: { moduleName: "Manufacturing", actionName: "Edit" },
+  replaceComponent: { moduleName: "Manufacturing", actionName: "Edit" },
+  updateBom: { moduleName: "Manufacturing", actionName: "Edit" },
+  updateWorkCenterRate: { moduleName: "Manufacturing", actionName: "Edit" }
 };
 
 // Parse baris multi-baris dari payload JSON; kosong bila tidak ada.
@@ -289,6 +301,61 @@ function runAction(data: StoreData, action: string, p: Record<string, string>, a
       po.receipts.push({ id: makeId("rec"), receivedDate: todayText(), itemName: product.name, quantity: num(p.goodQuantity, 0), rejectQuantity: num(p.rejectQuantity, 0), rejectReason: p.reason ?? "", notes: "Penerimaan row body" });
       if (num(p.rejectQuantity, 0) > 0) recordReject(data, "Receipt", po.id, product.name, num(p.goodQuantity, 0), num(p.rejectQuantity, 0), p.reason ?? "", p.followUp || "Return", num(p.unitCost, 0));
       po.logs.push("Row body diterima ke gudang setengah jadi");
+      return true;
+    }
+    case "createTransfer": {
+      // Item dipilih sebagai "Material:id" atau "Product:id" dari satu select.
+      const itemParts = (p.itemKey ?? "").split(":");
+      const itemType = itemParts[0] ?? p.itemType ?? "";
+      const itemId = itemParts[1] ?? p.itemId ?? "";
+      if (!p.fromWarehouseId || !p.toWarehouseId || p.fromWarehouseId === p.toWarehouseId || !itemId || num(p.quantity, 0) <= 0) return false;
+      createTransfer(data, { fromWarehouseId: p.fromWarehouseId, toWarehouseId: p.toWarehouseId, itemType, itemId, quantity: num(p.quantity, 0), binCode: p.binCode ?? "", toBinCode: p.toBinCode ?? "", notes: p.notes ?? "" }, actor);
+      return true;
+    }
+    case "shipTransfer":
+      return shipTransfer(data, p.transferId, actor);
+    case "receiveTransfer":
+      return receiveTransfer(data, p.transferId, num(p.receivedQuantity, 0), actor);
+    case "cancelTransfer":
+      return cancelTransfer(data, p.transferId, actor);
+    case "reserveStock": {
+      const itemParts = (p.itemKey ?? "").split(":");
+      const itemType = itemParts[0] ?? p.itemType ?? "";
+      const itemId = itemParts[1] ?? p.itemId ?? "";
+      if (!p.warehouseId || !itemId || num(p.quantity, 0) <= 0) return false;
+      const reservation = reserveStock(data, { warehouseId: p.warehouseId, itemType, itemId, quantity: num(p.quantity, 0), binCode: p.binCode ?? "", workOrderId: p.workOrderId || undefined, materialRequestId: p.materialRequestId || undefined }, actor);
+      return reservation !== undefined;
+    }
+    case "releaseReservation":
+      return releaseReservation(data, p.reservationId, actor);
+    case "newBomVersion":
+      return newBomVersion(data, p.bomId, actor) !== undefined;
+    case "setDefaultBom":
+      return setDefaultBom(data, p.bomId, actor);
+    case "replaceComponent": {
+      if (!p.oldItemId || !p.newItemId || p.oldItemId === p.newItemId) return false;
+      replaceComponent(data, p.oldItemId, p.newItemId, actor);
+      return true;
+    }
+    case "updateBom": {
+      const bom = data.billOfMaterials.find((item) => item.id === p.bomId);
+      // BOM yang produknya sudah dipakai work order terkunci: buat versi baru.
+      if (!bom || bomLocked(data, bom.id)) return false;
+      const lines = parseLines<BomLine>(p.linesJson);
+      const scrapLines = parseLines<ScrapLine>(p.secondLinesJson);
+      if (lines.length === 0) return false;
+      bom.isPhantom = p.isPhantom === "true";
+      bom.lines = lines.map((line) => ({ ...line, componentProductId: line.componentProductId || undefined, doNotExplode: line.doNotExplode === true }));
+      bom.scrapLines = scrapLines.filter((line) => line.materialId);
+      recordAudit(data, actor, "BillOfMaterials", bom.id, "Update", "BOM " + bom.name + " diperbarui dari form edit");
+      return true;
+    }
+    case "updateWorkCenterRate": {
+      const center = (data.workCenters ?? []).find((item) => item.id === p.workCenterId);
+      if (!center) return false;
+      center.hourlyRate = num(p.hourlyRate, 0) > 0 ? num(p.hourlyRate, 0) : undefined;
+      if (num(p.dailyMinutes, 0) > 0) center.dailyMinutes = num(p.dailyMinutes, 0);
+      recordAudit(data, actor, "WorkCenter", center.id, "Update Rate", center.name + " tarif per jam " + (center.hourlyRate ?? 0));
       return true;
     }
     case "markNotificationRead":

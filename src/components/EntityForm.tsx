@@ -9,7 +9,7 @@ import { useState } from "react";
 export interface FormField {
   name: string;
   label: string;
-  kind: "text" | "number" | "date" | "select" | "textarea";
+  kind: "text" | "number" | "date" | "select" | "textarea" | "checkbox";
   required?: boolean;
   options?: { value: string; label: string }[];
   defaultValue?: string;
@@ -23,10 +23,19 @@ interface FormProps {
   submitLabel: string;
   lineFields?: FormField[];
   lineLabel?: string;
+  // Nilai awal baris untuk form edit; kosong berarti satu baris kosong.
+  initialLines?: Record<string, string>[];
+  // Kelompok baris kedua (misalnya scrap BOM), dikirim sebagai secondLinesJson.
+  secondLineFields?: FormField[];
+  secondLineLabel?: string;
+  initialSecondLines?: Record<string, string>[];
 }
 
 // Satu input field sesuai jenisnya.
 function FieldInput({ field, value, onChange }: { field: FormField; value: string; onChange: (next: string) => void }) {
+  if (field.kind === "checkbox") {
+    return <input type="checkbox" checked={value === "true"} onChange={(event) => onChange(event.target.checked ? "true" : "false")} className="h-4 w-4" />;
+  }
   if (field.kind === "select") {
     return (
       <select required={field.required} value={value} onChange={(event) => onChange(event.target.value)} className="w-full rounded border px-2 py-1.5">
@@ -41,8 +50,28 @@ function FieldInput({ field, value, onChange }: { field: FormField; value: strin
   return <input type={field.kind} required={field.required} value={value} onChange={(event) => onChange(event.target.value)} className="w-full rounded border px-2 py-1.5" />;
 }
 
+// Satu baris kosong dari daftar field baris.
+function blankLine(lineFields: FormField[]): Record<string, string> {
+  const blank: Record<string, string> = {};
+  lineFields.forEach((field) => { blank[field.name] = field.defaultValue ?? ""; });
+  return blank;
+}
+
+// Ubah baris form menjadi JSON siap kirim; angka dan checkbox dikonversi.
+function linesToJson(lineFields: FormField[], lines: Record<string, string>[]): string {
+  return JSON.stringify(lines.map((line) => {
+    const parsed: Record<string, string | number | boolean> = {};
+    for (const field of lineFields) {
+      if (field.kind === "number") parsed[field.name] = Number(line[field.name] ?? 0);
+      else if (field.kind === "checkbox") parsed[field.name] = line[field.name] === "true";
+      else parsed[field.name] = line[field.name] ?? "";
+    }
+    return parsed;
+  }));
+}
+
 // Render form dan kirim ke API aksi saat disimpan.
-export function EntityForm({ action, fields, redirectTo, submitLabel, lineFields, lineLabel }: FormProps) {
+export function EntityForm({ action, fields, redirectTo, submitLabel, lineFields, lineLabel, initialLines, secondLineFields, secondLineLabel, initialSecondLines }: FormProps) {
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
@@ -51,16 +80,16 @@ export function EntityForm({ action, fields, redirectTo, submitLabel, lineFields
   });
   const [lines, setLines] = useState<Record<string, string>[]>(() => {
     if (!lineFields) return [];
-    const first: Record<string, string> = {};
-    lineFields.forEach((field) => { first[field.name] = field.defaultValue ?? ""; });
-    return [first];
+    return initialLines && initialLines.length > 0 ? initialLines : [blankLine(lineFields)];
+  });
+  const [secondLines, setSecondLines] = useState<Record<string, string>[]>(() => {
+    if (!secondLineFields) return [];
+    return initialSecondLines ?? [];
   });
   const [error, setError] = useState("");
   function addLine() {
     if (!lineFields) return;
-    const blank: Record<string, string> = {};
-    lineFields.forEach((field) => { blank[field.name] = field.defaultValue ?? ""; });
-    setLines([...lines, blank]);
+    setLines([...lines, blankLine(lineFields)]);
   }
   function changeLine(index: number, name: string, next: string) {
     setLines(lines.map((line, lineIndex) => lineIndex === index ? { ...line, [name]: next } : line));
@@ -68,18 +97,21 @@ export function EntityForm({ action, fields, redirectTo, submitLabel, lineFields
   function removeLine(index: number) {
     setLines(lines.filter((_, lineIndex) => lineIndex !== index));
   }
+  function addSecondLine() {
+    if (!secondLineFields) return;
+    setSecondLines([...secondLines, blankLine(secondLineFields)]);
+  }
+  function changeSecondLine(index: number, name: string, next: string) {
+    setSecondLines(secondLines.map((line, lineIndex) => lineIndex === index ? { ...line, [name]: next } : line));
+  }
+  function removeSecondLine(index: number) {
+    setSecondLines(secondLines.filter((_, lineIndex) => lineIndex !== index));
+  }
   async function submitForm(event: React.FormEvent) {
     event.preventDefault();
     const payload = { ...values };
-    if (lineFields) {
-      payload.linesJson = JSON.stringify(lines.map((line) => {
-        const parsed: Record<string, string | number> = {};
-        for (const field of lineFields) {
-          parsed[field.name] = field.kind === "number" ? Number(line[field.name] ?? 0) : (line[field.name] ?? "");
-        }
-        return parsed;
-      }));
-    }
+    if (lineFields) payload.linesJson = linesToJson(lineFields, lines);
+    if (secondLineFields) payload.secondLinesJson = linesToJson(secondLineFields, secondLines);
     const response = await fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, payload }) });
     if (!response.ok) {
       const result = (await response.json()) as { error?: string };
@@ -113,6 +145,25 @@ export function EntityForm({ action, fields, redirectTo, submitLabel, lineFields
                 </label>
               ))}
               {lines.length > 1 ? <button type="button" onClick={() => removeLine(index)} className="text-xs text-red-600">Hapus baris</button> : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {secondLineFields ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">{secondLineLabel ?? "Baris Tambahan"}</span>
+            <button type="button" onClick={addSecondLine} className="rounded border px-2 py-1 text-xs">+ Tambah Baris</button>
+          </div>
+          {secondLines.map((line, index) => (
+            <div key={index} className="space-y-2 rounded border p-3">
+              {secondLineFields.map((field) => (
+                <label key={field.name} className="block text-sm">
+                  <span className="mb-1 block font-medium">{field.label}{field.required ? " *" : ""}</span>
+                  <FieldInput field={field} value={line[field.name] ?? ""} onChange={(next) => changeSecondLine(index, field.name, next)} />
+                </label>
+              ))}
+              <button type="button" onClick={() => removeSecondLine(index)} className="text-xs text-red-600">Hapus baris</button>
             </div>
           ))}
         </div>
