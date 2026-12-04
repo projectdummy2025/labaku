@@ -1,7 +1,8 @@
 // Alur bisnis yang nyambung: RFQ ke Quote ke Order ke Work Order ke Invoice.
 import type { Invoice, MaterialRequest, Quote, SalesOrder, StoreData, WorkOrder } from "@/types/models";
 import { availabilityStatus, fulfillableSplit, requestHeaderStatus, salesSummary } from "./calculations";
-import { actualCosting, changeBalance, consumeBatches, explodeBom, findBom, moveStock, oldestBatch, stockBalance, warehouseForLevel } from "./multiBom";
+import { actualCosting, changeBalance, consumeBatches, explodeBom, findBom, moveStock, oldestBatch, warehouseForLevel } from "./multiBom";
+import { availableStock } from "./warehouse";
 import { materialNeed } from "./calculations";
 import { recordAudit } from "./audit";
 import { triggerNotification } from "./notifications";
@@ -133,7 +134,9 @@ export function createMaterialRequest(data: StoreData, workOrder: WorkOrder): Ma
   const lines = workOrder.materials.map((need) => {
     const material = data.materials.find((item) => item.id === need.materialId);
     // Ketersediaan diperiksa di Gudang Bahan, gudang yang benar untuk material.
-    const stock = rawWarehouse ? stockBalance(data, rawWarehouse.id, "Material", need.materialId) : (material?.stockQty ?? 0);
+    // Definisi yang dipakai sama dengan MRP: stok tersedia sesudah reservasi,
+    // bukan saldo fisik, supaya stok yang sudah direservasi tidak terhitung dua kali.
+    const stock = rawWarehouse ? availableStock(data, rawWarehouse.id, "Material", need.materialId) : (material?.stockQty ?? 0);
     const split = fulfillableSplit(need.requiredQty, stock);
     return { materialId: need.materialId, requestedQty: need.requiredQty, fulfillableQty: split.fulfillableQty, shortageQty: split.shortageQty, status: availabilityStatus(need.requiredQty, stock), batchId: oldestBatch(data, need.materialId) };
   });
@@ -187,15 +190,89 @@ export function verifyPayment(data: StoreData, invoiceId: string, proofName = ""
 }
 
 // Sesuaikan stok material dan catat transaksinya.
+// Saldo Gudang Bahan diubah dengan selisih yang sama supaya stok material
+// dan saldo gudang selalu sama, tidak bisa berbeda sendiri.
 export function adjustStock(data: StoreData, materialId: string, delta: number, notes: string): boolean {
   const material = data.materials.find((item) => item.id === materialId);
   if (!material) return false;
+  const stockBefore = material.stockQty;
   material.stockQty = Math.max(0, material.stockQty + delta);
+  const appliedDelta = material.stockQty - stockBefore;
+  const rawWarehouse = data.warehouses.find((item) => item.code === "WH-RAW");
+  if (rawWarehouse) changeBalance(data, rawWarehouse.id, "Material", material.id, appliedDelta);
   data.stockTransactions.push({
     id: makeId("trx"), materialId, date: todayText(), type: "Adjustment", quantity: delta,
     reference: "Manual", balanceAfter: material.stockQty, notes
   });
   return true;
+}
+
+// Hapus data induk hanya bila id-nya tidak dirujuk koleksi lain.
+// Referensi yang menggantung akan membuat dokumen lama menunjuk data yang hilang,
+// jadi penghapusan ditolak dan data dibiarkan utuh bila masih ada rujukan.
+export function deleteEntity(data: StoreData, collection: string, entityId: string): boolean {
+  // Material dirujuk batch, transaksi, BOM, work order, permintaan material, dan stok gudang.
+  if (collection === "materials") {
+    const referenced = data.stockBatches.some((item) => item.materialId === entityId)
+      || data.stockTransactions.some((item) => item.materialId === entityId)
+      || data.billOfMaterials.some((item) => item.lines.some((line) => line.materialId === entityId) || (item.scrapLines ?? []).some((line) => line.materialId === entityId))
+      || data.workOrders.some((item) => item.materials.some((line) => line.materialId === entityId))
+      || data.materialRequests.some((item) => item.lines.some((line) => line.materialId === entityId))
+      || data.stockBalances.some((item) => item.itemType === "Material" && item.itemId === entityId)
+      || data.stockMutations.some((item) => item.itemType === "Material" && item.itemId === entityId)
+      || (data.transferOrders ?? []).some((item) => item.itemType === "Material" && item.itemId === entityId)
+      || (data.stockReservations ?? []).some((item) => item.itemType === "Material" && item.itemId === entityId)
+      || data.stockOpnames.some((item) => item.lines.some((line) => line.itemType === "Material" && line.itemId === entityId));
+    if (referenced) return false;
+    const index = data.materials.findIndex((item) => item.id === entityId);
+    if (index < 0) return false;
+    data.materials.splice(index, 1);
+    return true;
+  }
+  // Vendor dirujuk material, purchase order, penugasan subkon, dan gudang subkon.
+  if (collection === "vendors") {
+    const referenced = data.materials.some((item) => item.vendorId === entityId)
+      || data.purchaseOrders.some((item) => item.vendorId === entityId)
+      || data.workOrders.some((item) => item.subcontract?.vendorId === entityId)
+      || data.warehouses.some((item) => item.vendorId === entityId);
+    if (referenced) return false;
+    const index = data.vendors.findIndex((item) => item.id === entityId);
+    if (index < 0) return false;
+    data.vendors.splice(index, 1);
+    return true;
+  }
+  // Customer dirujuk RFQ, quote, order, dan permintaan produk custom.
+  if (collection === "customers") {
+    const referenced = data.requestsForQuote.some((item) => item.customerId === entityId)
+      || data.quotes.some((item) => item.customerId === entityId)
+      || data.orders.some((item) => item.customerId === entityId)
+      || data.customRequests.some((item) => item.customerId === entityId);
+    if (referenced) return false;
+    const index = data.customers.findIndex((item) => item.id === entityId);
+    if (index < 0) return false;
+    data.customers.splice(index, 1);
+    return true;
+  }
+  // Produk dirujuk BOM, baris penjualan, work order, dan stok gudang.
+  if (collection === "products") {
+    const referenced = data.billOfMaterials.some((item) => item.productId === entityId || item.lines.some((line) => line.componentProductId === entityId))
+      || data.requestsForQuote.some((item) => item.lines.some((line) => line.productId === entityId))
+      || data.quotes.some((item) => item.lines.some((line) => line.productId === entityId))
+      || data.orders.some((item) => item.lines.some((line) => line.productId === entityId))
+      || data.invoices.some((item) => item.lines.some((line) => line.productId === entityId))
+      || data.workOrders.some((item) => item.productId === entityId)
+      || data.stockBalances.some((item) => item.itemType === "Product" && item.itemId === entityId)
+      || data.stockMutations.some((item) => item.itemType === "Product" && item.itemId === entityId)
+      || (data.transferOrders ?? []).some((item) => item.itemType === "Product" && item.itemId === entityId)
+      || (data.stockReservations ?? []).some((item) => item.itemType === "Product" && item.itemId === entityId)
+      || data.stockOpnames.some((item) => item.lines.some((line) => line.itemType === "Product" && line.itemId === entityId));
+    if (referenced) return false;
+    const index = data.products.findIndex((item) => item.id === entityId);
+    if (index < 0) return false;
+    data.products.splice(index, 1);
+    return true;
+  }
+  return false;
 }
 
 // Posting stok bahan work order: batch tertua dikonsumsi lebih dulu (FIFO),
