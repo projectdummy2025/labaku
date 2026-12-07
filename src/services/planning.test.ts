@@ -58,8 +58,8 @@ test("beban work center dihitung dari routing work order terbuka", () => {
 
 test("konsumsi batch FIFO memakai batch tertua dan biaya batchnya", () => {
   const data = buildSeedData();
-  data.stockBatches.push({ id: "bat-old", materialId: "mat-2", batchType: "Purchase", sourcePo: "PO-OLD", receivedDate: "2026-11-01", quantity: 10, remainingQty: 10, costPerUnit: 80000, status: "Available" });
-  data.stockBatches.push({ id: "bat-new", materialId: "mat-2", batchType: "Purchase", sourcePo: "PO-NEW", receivedDate: "2026-12-01", quantity: 10, remainingQty: 10, costPerUnit: 90000, status: "Available" });
+  data.stockBatches.push({ id: "bat-old", materialId: "mat-2", batchType: "Purchase", sourcePo: "PO-OLD", receivedDate: "2026-11-01", quantity: 10, remainingQty: 10, costPerUnit: 80000, status: "received", batchNo: "BAT-OLD", reservedQty: 0, purchaseDate: "2026-10-30" });
+  data.stockBatches.push({ id: "bat-new", materialId: "mat-2", batchType: "Purchase", sourcePo: "PO-NEW", receivedDate: "2026-12-01", quantity: 10, remainingQty: 10, costPerUnit: 90000, status: "received", batchNo: "BAT-NEW", reservedQty: 0, purchaseDate: "2026-11-28" });
   const cost = consumeBatches(data, "mat-2", 12);
   assert.equal(cost, 10 * 80000 + 2 * 90000);
   assert.equal(data.stockBatches.find((item) => item.id === "bat-old")?.remainingQty, 0);

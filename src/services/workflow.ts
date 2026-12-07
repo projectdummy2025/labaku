@@ -210,25 +210,14 @@ export function adjustStock(data: StoreData, materialId: string, delta: number, 
 // Hapus data induk hanya bila id-nya tidak dirujuk koleksi lain.
 // Referensi yang menggantung akan membuat dokumen lama menunjuk data yang hilang,
 // jadi penghapusan ditolak dan data dibiarkan utuh bila masih ada rujukan.
+// Aturan ERD ruang lingkup Material: material, kategori, dan satuan ukur
+// tidak pernah dihapus fisik; penonaktifan dilakukan lewat status Inactive
+// dengan deactivateMaster di materialRules.
 export function deleteEntity(data: StoreData, collection: string, entityId: string): boolean {
-  // Material dirujuk batch, transaksi, BOM, work order, permintaan material, dan stok gudang.
-  if (collection === "materials") {
-    const referenced = data.stockBatches.some((item) => item.materialId === entityId)
-      || data.stockTransactions.some((item) => item.materialId === entityId)
-      || data.billOfMaterials.some((item) => item.lines.some((line) => line.materialId === entityId) || (item.scrapLines ?? []).some((line) => line.materialId === entityId))
-      || data.workOrders.some((item) => item.materials.some((line) => line.materialId === entityId))
-      || data.materialRequests.some((item) => item.lines.some((line) => line.materialId === entityId))
-      || data.stockBalances.some((item) => item.itemType === "Material" && item.itemId === entityId)
-      || data.stockMutations.some((item) => item.itemType === "Material" && item.itemId === entityId)
-      || (data.transferOrders ?? []).some((item) => item.itemType === "Material" && item.itemId === entityId)
-      || (data.stockReservations ?? []).some((item) => item.itemType === "Material" && item.itemId === entityId)
-      || data.stockOpnames.some((item) => item.lines.some((line) => line.itemType === "Material" && line.itemId === entityId));
-    if (referenced) return false;
-    const index = data.materials.findIndex((item) => item.id === entityId);
-    if (index < 0) return false;
-    data.materials.splice(index, 1);
-    return true;
-  }
+  // Material tidak dihapus fisik dalam kondisi apa pun.
+  if (collection === "materials") return false;
+  // Kategori material dan satuan ukur juga tidak dihapus fisik.
+  if (collection === "materialCategories" || collection === "unitOfMeasures") return false;
   // Vendor dirujuk material, purchase order, penugasan subkon, dan gudang subkon.
   if (collection === "vendors") {
     const referenced = data.materials.some((item) => item.vendorId === entityId)

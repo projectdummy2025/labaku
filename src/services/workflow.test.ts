@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildSeedData } from "./seedData";
-import { approveQuote, approveRfq, canTransition, changeWorkOrderStatus, confirmOrder, createOrderInvoice, verifyPayment } from "./workflow";
+import { adjustStock, approveQuote, approveRfq, canTransition, changeWorkOrderStatus, confirmOrder, createMaterialRequest, createOrderInvoice, deleteEntity, verifyPayment } from "./workflow";
 import { stockBalance } from "./multiBom";
 
 test("RFQ Approved membuat Quote", () => {
@@ -96,4 +96,66 @@ test("Work Order Complete menghitung actual costing dari ledakan BOM", () => {
   assert.equal(costing.totalCost, costing.materialCost + costing.laborCost + (costing.subcontractCost ?? 0) + costing.overheadCost);
   assert.equal(costing.costPerUnit, Math.round(costing.totalCost / 20));
   assert.equal(costing.status, "Confirmed");
+});
+
+test("Adjust Stock mengubah stok material dan saldo Gudang Bahan dengan selisih yang sama", () => {
+  const data = buildSeedData();
+  const material = data.materials.find((item) => item.id === "mat-1");
+  assert.equal(material?.stockQty, 500);
+  assert.equal(stockBalance(data, "wh-1", "Material", "mat-1"), 500);
+  assert.equal(adjustStock(data, "mat-1", 20, "Tambah stok"), true);
+  assert.equal(material?.stockQty, 520);
+  assert.equal(stockBalance(data, "wh-1", "Material", "mat-1"), 520);
+  assert.equal(adjustStock(data, "mat-1", -600, "Kurangi stok"), true);
+  assert.equal(material?.stockQty, 0);
+  assert.equal(stockBalance(data, "wh-1", "Material", "mat-1"), 0);
+  assert.equal(adjustStock(data, "mat-9", 10, "Tidak ada"), false);
+  assert.equal(stockBalance(data, "wh-1", "Material", "mat-9"), 0);
+});
+
+test("Material Request memakai stok tersedia sesudah reservasi, sama dengan MRP", () => {
+  const data = buildSeedData();
+  // Fisik kayu 500, tetapi 400 sedang direservasi, jadi tersedia hanya 100.
+  data.stockReservations = [{ id: "res-1", warehouseId: "wh-1", itemType: "Material", itemId: "mat-1", quantity: 400, status: "Reserved", createdAt: "2026-12-04" }];
+  const workOrder = data.workOrders.find((item) => item.id === "wo-1");
+  assert.ok(workOrder);
+  const request = createMaterialRequest(data, workOrder);
+  // Kebutuhan kayu 168: terpenuhi 100, kurang 68, status sebagian tersedia.
+  assert.equal(request.lines[0].fulfillableQty, 100);
+  assert.equal(request.lines[0].shortageQty, 68);
+  assert.equal(request.lines[0].status, "Partially Available");
+  // Material lain tanpa reservasi tetap terpenuhi penuh.
+  assert.equal(request.lines[1].fulfillableQty, 11);
+  assert.equal(request.lines[2].fulfillableQty, 320);
+});
+
+test("Hapus data induk ditolak bila masih dirujuk, berhasil bila tidak dirujuk", () => {
+  const data = buildSeedData();
+  // Yang masih dirujuk dokumen atau stok lain tidak boleh terhapus.
+  assert.equal(deleteEntity(data, "materials", "mat-1"), false);
+  assert.ok(data.materials.some((item) => item.id === "mat-1"));
+  assert.equal(deleteEntity(data, "vendors", "ven-1"), false);
+  assert.ok(data.vendors.some((item) => item.id === "ven-1"));
+  assert.equal(deleteEntity(data, "customers", "cus-1"), false);
+  assert.ok(data.customers.some((item) => item.id === "cus-1"));
+  assert.equal(deleteEntity(data, "products", "prd-1"), false);
+  assert.ok(data.products.some((item) => item.id === "prd-1"));
+  // Yang tidak dirujuk koleksi mana pun berhasil terhapus.
+  assert.equal(deleteEntity(data, "vendors", "ven-4"), true);
+  assert.equal(data.vendors.some((item) => item.id === "ven-4"), false);
+  assert.equal(deleteEntity(data, "products", "prd-3"), true);
+  assert.equal(data.products.some((item) => item.id === "prd-3"), false);
+  // Material tidak pernah dihapus fisik, walau tidak dirujuk sekalipun.
+  // Penonaktifan dilakukan lewat status Inactive (lihat materialRules).
+  data.materials.push({ id: "mat-x", name: "Material Uji", code: "MAT-X", unit: "pcs", vendorId: "", price: 0, stockQty: 0, lowStockThreshold: 0, abcClass: "C", description: "", status: "Active", categoryId: "cat-1", materialType: "raw" });
+  assert.equal(deleteEntity(data, "materials", "mat-x"), false);
+  assert.ok(data.materials.some((item) => item.id === "mat-x"));
+  assert.equal(deleteEntity(data, "materialCategories", "cat-1"), false);
+  assert.equal(deleteEntity(data, "unitOfMeasures", "uom-1"), false);
+  data.customers.push({ id: "cus-x", name: "Customer Uji", email: "", phone: "", country: "", address: "", tag: "", identifierType: "", identifierNumber: "", screeningStatus: "Not Screened", persons: [], status: "Active" });
+  assert.equal(deleteEntity(data, "customers", "cus-x"), true);
+  assert.equal(data.customers.some((item) => item.id === "cus-x"), false);
+  // Koleksi tidak dikenal dan id tidak ada tetap ditolak tanpa mengubah data.
+  assert.equal(deleteEntity(data, "warehouses", "wh-1"), false);
+  assert.equal(deleteEntity(data, "materials", "mat-9"), false);
 });
