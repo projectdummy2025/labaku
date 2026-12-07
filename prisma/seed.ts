@@ -8,7 +8,10 @@ import type { StoreData } from "../src/types/models";
 
 // Daftar koleksi StoreData yang berbentuk array untuk dibandingkan.
 const collectionNames = [
-  "materials", "stockBatches", "stockTransactions", "vendors", "customers",
+  "materials", "materialCategories", "unitOfMeasures", "stockBatches",
+  "batchAttachments", "stockTransactions", "bulkUploads",
+  "materialStockOpnames", "materialStockOpnameItems", "activityLogs",
+  "vendors", "customers",
   "products", "billOfMaterials", "routings", "requestsForQuote", "quotes",
   "orders", "workOrders", "materialRequests", "purchaseOrders", "invoices",
   "customRequests", "userGroups", "users", "notificationRules", "currencies",

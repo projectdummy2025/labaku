@@ -4,12 +4,15 @@
 // Bila DATABASE_URL kosong, store.ts tetap memakai repository JSON lokal.
 import { Prisma, PrismaClient } from "@prisma/client";
 import type {
-  AppUser, AttachmentRecord, AuditEntry, BillOfMaterials, CompanySettings,
-  Currency, Customer, CustomRequest, ExchangeRate, Invoice, Material,
-  MaterialRequest, NotificationItem, NotificationRule, Product, PurchaseOrder,
-  RejectRecord, RequestForQuote, Routing, SalesOrder, SessionRecord, StockBalance,
+  ActivityLog, AppUser, AttachmentRecord, AuditEntry, BatchAttachment,
+  BillOfMaterials, BulkUpload, CompanySettings, Currency, Customer,
+  CustomRequest, ExchangeRate, Invoice, Material, MaterialCategory,
+  MaterialRequest, MaterialStockOpname, MaterialStockOpnameItem,
+  NotificationItem, NotificationRule, Product, PurchaseOrder, RejectRecord,
+  RequestForQuote, Routing, SalesOrder, SessionRecord, StockBalance,
   StockBatch, StockMutation, StockOpname, StockReservation, StockTransaction,
-  StoreData, TransferOrder, UserGroup, Vendor, Warehouse, WorkCenter, WorkOrder
+  StoreData, TransferOrder, UnitOfMeasure, UserGroup, Vendor, Warehouse,
+  WorkCenter, WorkOrder
 } from "@/types/models";
 import { buildSeedData } from "./seedData";
 
@@ -76,8 +79,15 @@ function prepareRows(rows: unknown[]): unknown[] {
 // Baca semua tabel sekaligus, satu findMany per tabel tanpa query dalam loop.
 async function readRows(client: DatabaseClient) {
   const materials = await client.material.findMany();
+  const materialCategories = await client.materialCategory.findMany();
+  const unitOfMeasures = await client.unitOfMeasure.findMany();
   const stockBatches = await client.stockBatch.findMany();
+  const batchAttachments = await client.batchAttachment.findMany();
   const stockTransactions = await client.stockTransaction.findMany();
+  const bulkUploads = await client.bulkUpload.findMany();
+  const materialStockOpnames = await client.materialStockOpname.findMany();
+  const materialStockOpnameItems = await client.materialStockOpnameItem.findMany();
+  const activityLogs = await client.activityLog.findMany();
   const vendors = await client.vendor.findMany();
   const customers = await client.customer.findMany();
   const products = await client.product.findMany();
@@ -111,7 +121,9 @@ async function readRows(client: DatabaseClient) {
   const rejectRecords = await client.rejectRecord.findMany();
   const counters = await client.documentCounter.findMany();
   return {
-    materials, stockBatches, stockTransactions, vendors, customers, products,
+    materials, materialCategories, unitOfMeasures, stockBatches,
+    batchAttachments, stockTransactions, bulkUploads, materialStockOpnames,
+    materialStockOpnameItems, activityLogs, vendors, customers, products,
     billOfMaterials, routings, requestsForQuote, quotes, orders, workOrders,
     materialRequests, purchaseOrders, invoices, customRequests, userGroups,
     users, sessions, auditEntries, attachments, notifications,
@@ -147,8 +159,15 @@ function buildStoreData(rows: DatabaseRows): StoreData {
   }) as CompanySettings;
   return {
     materials: dropNulls(rows.materials) as Material[],
+    materialCategories: dropNulls(rows.materialCategories) as MaterialCategory[],
+    unitOfMeasures: dropNulls(rows.unitOfMeasures) as UnitOfMeasure[],
     stockBatches: dropNulls(rows.stockBatches) as StockBatch[],
+    batchAttachments: dropNulls(rows.batchAttachments) as BatchAttachment[],
     stockTransactions: dropNulls(rows.stockTransactions) as StockTransaction[],
+    bulkUploads: dropNulls(rows.bulkUploads) as BulkUpload[],
+    materialStockOpnames: dropNulls(rows.materialStockOpnames) as MaterialStockOpname[],
+    materialStockOpnameItems: dropNulls(rows.materialStockOpnameItems) as MaterialStockOpnameItem[],
+    activityLogs: dropNulls(rows.activityLogs) as ActivityLog[],
     vendors: dropNulls(rows.vendors) as Vendor[],
     customers: dropNulls(rows.customers) as Customer[],
     products: dropNulls(rows.products) as Product[],
@@ -187,8 +206,15 @@ function buildStoreData(rows: DatabaseRows): StoreData {
 // Kosongkan semua tabel sebelum diisi ulang di dalam transaksi yang sama.
 async function deleteRows(client: DatabaseClient): Promise<void> {
   await client.material.deleteMany();
+  await client.materialCategory.deleteMany();
+  await client.unitOfMeasure.deleteMany();
   await client.stockBatch.deleteMany();
+  await client.batchAttachment.deleteMany();
   await client.stockTransaction.deleteMany();
+  await client.bulkUpload.deleteMany();
+  await client.materialStockOpname.deleteMany();
+  await client.materialStockOpnameItem.deleteMany();
+  await client.activityLog.deleteMany();
   await client.vendor.deleteMany();
   await client.customer.deleteMany();
   await client.product.deleteMany();
@@ -228,11 +254,32 @@ async function insertRows(client: DatabaseClient, data: StoreData): Promise<void
   if (data.materials.length > 0) {
     await client.material.createMany({ data: prepareRows(data.materials) as Prisma.MaterialCreateManyInput[] });
   }
+  if (data.materialCategories.length > 0) {
+    await client.materialCategory.createMany({ data: prepareRows(data.materialCategories) as Prisma.MaterialCategoryCreateManyInput[] });
+  }
+  if (data.unitOfMeasures.length > 0) {
+    await client.unitOfMeasure.createMany({ data: prepareRows(data.unitOfMeasures) as Prisma.UnitOfMeasureCreateManyInput[] });
+  }
   if (data.stockBatches.length > 0) {
     await client.stockBatch.createMany({ data: prepareRows(data.stockBatches) as Prisma.StockBatchCreateManyInput[] });
   }
+  if (data.batchAttachments.length > 0) {
+    await client.batchAttachment.createMany({ data: prepareRows(data.batchAttachments) as Prisma.BatchAttachmentCreateManyInput[] });
+  }
   if (data.stockTransactions.length > 0) {
     await client.stockTransaction.createMany({ data: prepareRows(data.stockTransactions) as Prisma.StockTransactionCreateManyInput[] });
+  }
+  if (data.bulkUploads.length > 0) {
+    await client.bulkUpload.createMany({ data: prepareRows(data.bulkUploads) as Prisma.BulkUploadCreateManyInput[] });
+  }
+  if (data.materialStockOpnames.length > 0) {
+    await client.materialStockOpname.createMany({ data: prepareRows(data.materialStockOpnames) as Prisma.MaterialStockOpnameCreateManyInput[] });
+  }
+  if (data.materialStockOpnameItems.length > 0) {
+    await client.materialStockOpnameItem.createMany({ data: prepareRows(data.materialStockOpnameItems) as Prisma.MaterialStockOpnameItemCreateManyInput[] });
+  }
+  if (data.activityLogs.length > 0) {
+    await client.activityLog.createMany({ data: prepareRows(data.activityLogs) as Prisma.ActivityLogCreateManyInput[] });
   }
   if (data.vendors.length > 0) {
     await client.vendor.createMany({ data: prepareRows(data.vendors) as Prisma.VendorCreateManyInput[] });

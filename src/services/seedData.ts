@@ -9,19 +9,42 @@ const demoPasswordHash = "labaku-demo-salt:" + scryptSync("demo1234", "labaku-de
 export function buildSeedData(): StoreData {
   return {
     materials: [
-      { id: "mat-1", name: "Kayu Jati Afkir", code: "MAT-001", unit: "kg", vendorId: "ven-1", price: 15000, stockQty: 500, lowStockThreshold: 100, abcClass: "A", description: "Kayu jati afkir untuk talenan", status: "Active" },
-      { id: "mat-2", name: "Bahan Finishing 3M", code: "MAT-002", unit: "kg", vendorId: "ven-2", price: 85000, stockQty: 40, lowStockThreshold: 20, abcClass: "B", description: "Amplas 3M, sealer, dan oil untuk finishing", status: "Active" },
-      { id: "mat-3", name: "Aksesoris Talenan", code: "MAT-003", unit: "pcs", vendorId: "ven-1", price: 1200, stockQty: 2000, lowStockThreshold: 500, abcClass: "C", description: "Baut dan gantungan talenan", status: "Active" },
-      { id: "mat-4", name: "Kemasan Packing", code: "MAT-004", unit: "pcs", vendorId: "ven-3", price: 9000, stockQty: 15, lowStockThreshold: 30, abcClass: "C", description: "Kardus dan plastik packing", status: "Active" }
+      { id: "mat-1", name: "Kayu Jati Afkir", code: "MAT-001", unit: "kg", vendorId: "ven-1", price: 15000, stockQty: 500, lowStockThreshold: 100, abcClass: "A", description: "Kayu jati afkir untuk talenan", status: "Active", categoryId: "cat-1", materialType: "raw" },
+      { id: "mat-2", name: "Bahan Finishing 3M", code: "MAT-002", unit: "kg", vendorId: "ven-2", price: 85000, stockQty: 40, lowStockThreshold: 20, abcClass: "B", description: "Amplas 3M, sealer, dan oil untuk finishing", status: "Active", categoryId: "cat-2", materialType: "raw" },
+      { id: "mat-3", name: "Aksesoris Talenan", code: "MAT-003", unit: "pcs", vendorId: "ven-1", price: 1200, stockQty: 2000, lowStockThreshold: 500, abcClass: "C", description: "Baut dan gantungan talenan", status: "Active", categoryId: "cat-3", materialType: "raw" },
+      { id: "mat-4", name: "Kemasan Packing", code: "MAT-004", unit: "pcs", vendorId: "ven-3", price: 9000, stockQty: 15, lowStockThreshold: 30, abcClass: "C", description: "Kardus dan plastik packing", status: "Active", categoryId: "cat-4", materialType: "raw" }
+    ],
+    materialCategories: [
+      { id: "cat-1", name: "Kayu", description: "Kayu dan papan", status: "Active" },
+      { id: "cat-2", name: "Finishing & Cat", description: "Cat, sealer, dan bahan finishing", status: "Active" },
+      { id: "cat-3", name: "Fastener & Hardware", description: "Baut dan aksesoris logam", status: "Active" },
+      { id: "cat-4", name: "Kemasan & Packing", description: "Kardus dan plastik packing", status: "Active" },
+      { id: "cat-5", name: "Abrasif & Amplas", description: "Amplas dan bahan abrasif", status: "Active" },
+      { id: "cat-6", name: "Perekat & Kimia", description: "Lem dan bahan kimia", status: "Active" }
+    ],
+    unitOfMeasures: [
+      { id: "uom-1", name: "Kilogram", alias: "kg", isSystem: true, status: "Active" },
+      { id: "uom-2", name: "Liter", alias: "liter", isSystem: true, status: "Active" },
+      { id: "uom-3", name: "Units", alias: "units", isSystem: true, status: "Active" },
+      { id: "uom-4", name: "Pcs", alias: "pcs", isSystem: true, status: "Active" },
+      { id: "uom-5", name: "Gram", alias: "g", isSystem: false, status: "Active" },
+      { id: "uom-6", name: "Meter", alias: "m", isSystem: false, status: "Active" },
+      { id: "uom-7", name: "Box", alias: "box", isSystem: false, status: "Active" },
+      { id: "uom-8", name: "Roll", alias: "roll", isSystem: false, status: "Active" }
     ],
     stockBatches: [
-      { id: "bat-1", materialId: "mat-1", batchType: "Purchase", sourcePo: "PO-0001", receivedDate: "2026-11-20", quantity: 600, remainingQty: 500, costPerUnit: 14500, status: "Available" },
-      { id: "bat-2", materialId: "mat-3", batchType: "Purchase", sourcePo: "PO-0001", receivedDate: "2026-11-20", quantity: 2500, remainingQty: 2000, costPerUnit: 1100, status: "Available" }
+      { id: "bat-1", materialId: "mat-1", batchType: "Purchase", sourcePo: "PO-0001", receivedDate: "2026-11-20", quantity: 600, remainingQty: 500, costPerUnit: 14500, status: "received", batchNo: "BAT-0001", reservedQty: 0, purchaseDate: "2026-11-18", storageLocation: "A1", vendorId: "ven-1" },
+      { id: "bat-2", materialId: "mat-3", batchType: "Purchase", sourcePo: "PO-0001", receivedDate: "2026-11-20", quantity: 2500, remainingQty: 2000, costPerUnit: 1100, status: "received", batchNo: "BAT-0002", reservedQty: 0, purchaseDate: "2026-11-18", storageLocation: "B1", vendorId: "ven-1" }
     ],
+    batchAttachments: [],
     stockTransactions: [
-      { id: "trx-1", materialId: "mat-1", date: "2026-11-20", type: "Receipt", quantity: 600, reference: "PO-0001", balanceAfter: 600, notes: "Penerimaan awal" },
-      { id: "trx-2", materialId: "mat-1", date: "2026-11-25", type: "Issue", quantity: -100, reference: "WO-0001", balanceAfter: 500, notes: "Pemakaian produksi" }
+      { id: "trx-1", materialId: "mat-1", date: "2026-11-20", type: "Receipt", quantity: 600, reference: "PO-0001", balanceAfter: 600, notes: "Penerimaan awal", batchId: "bat-1", actionBy: "Admin Demo" },
+      { id: "trx-2", materialId: "mat-1", date: "2026-11-25", type: "Issue", quantity: -100, reference: "WO-0001", balanceAfter: 500, notes: "Pemakaian produksi", batchId: "bat-1", workOrderRef: "WO-0001", actionBy: "Admin Demo" }
     ],
+    bulkUploads: [],
+    materialStockOpnames: [],
+    materialStockOpnameItems: [],
+    activityLogs: [],
     vendors: [
       { id: "ven-1", name: "PT Kayu Nusantara", email: "sales@kayunusantara.example", phone: "021-5550101", country: "Indonesia", address: "Jl. Industri Raya No. 10, Bekasi", registrationType: "PT", registrationNumber: "NIB-123456", taxNumber: "01.234.567.8-901.000", status: "Active" },
       { id: "ven-2", name: "CV Finishing Abadi", email: "order@warnaabadi.example", phone: "021-5550102", country: "Indonesia", address: "Jl. Kenanga No. 5, Tangerang", registrationType: "CV", registrationNumber: "NIB-234567", taxNumber: "02.345.678.9-012.000", status: "Active" },

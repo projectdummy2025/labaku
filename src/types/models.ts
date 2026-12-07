@@ -19,6 +19,28 @@ export interface Material {
   abcClass: string;
   description: string;
   status: MasterStatus;
+  // Kategori dan jenis material dari ERD ruang lingkup Material.
+  categoryId: string;
+  materialType: string;
+  imagePath?: string;
+}
+
+// Kategori material dari ERD ruang lingkup Material.
+export interface MaterialCategory {
+  id: string;
+  name: string;
+  description: string;
+  status: MasterStatus;
+}
+
+// Satuan ukur material dari ERD ruang lingkup Material.
+export interface UnitOfMeasure {
+  id: string;
+  name: string;
+  alias?: string;
+  // Unit sistem (KG, Liter, Units, Pcs) terkunci dari edit.
+  isSystem: boolean;
+  status: MasterStatus;
 }
 
 // Batch stok material.
@@ -32,6 +54,25 @@ export interface StockBatch {
   remainingQty: number;
   costPerUnit: number;
   status: string;
+  // Field batch dari ERD ruang lingkup Material.
+  batchNo: string;
+  reservedQty: number;
+  purchaseDate: string;
+  expiryDate?: string;
+  expectedDate?: string;
+  storageLocation?: string;
+  vendorId?: string;
+}
+
+// Lampiran batch dari ERD ruang lingkup Material.
+export interface BatchAttachment {
+  id: string;
+  batchId: string;
+  fileName: string;
+  storedName: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  createdAt: string;
 }
 
 // Transaksi stok material.
@@ -44,6 +85,65 @@ export interface StockTransaction {
   reference: string;
   balanceAfter: number;
   notes: string;
+  // Field transaksi dari ERD ruang lingkup Material.
+  batchId?: string;
+  workOrderRef?: string;
+  productRef?: string;
+  actionBy?: string;
+}
+
+// Riwayat bulk upload material dari ERD ruang lingkup Material.
+export interface BulkUpload {
+  id: string;
+  uploadId: string;
+  fileName: string;
+  filePath?: string;
+  createdBy: string;
+  totalData: number;
+  dataInFile: number;
+  dataAfterReview: number;
+  importedData: number;
+  invalidData: number;
+  status: string;
+  createdAt: string;
+}
+
+// Dokumen stock opname tingkat material dari ERD ruang lingkup Material.
+export interface MaterialStockOpname {
+  id: string;
+  number: string;
+  sourceFile?: string;
+  opnameBy: string;
+  totalData: number;
+  status: string;
+  cancelReason?: string;
+  appliedAt?: string;
+  createdAt: string;
+}
+
+// Baris hitung stock opname tingkat material.
+export interface MaterialStockOpnameItem {
+  id: string;
+  opnameId: string;
+  materialId: string;
+  batchId?: string;
+  initialQty: number;
+  beforeQty: number;
+  countedQty: number;
+  variance: number;
+  result: string;
+  reason?: string;
+}
+
+// Jejak aktivitas dokumen bulk upload dan stock opname.
+export interface ActivityLog {
+  id: string;
+  refType: string;
+  refId: string;
+  actorName: string;
+  actorEmail: string;
+  activity: string;
+  createdAt: string;
 }
 
 // Vendor pemasok.
@@ -508,8 +608,15 @@ export interface CompanySettings {
 // Seluruh isi store aplikasi.
 export interface StoreData {
   materials: Material[];
+  materialCategories: MaterialCategory[];
+  unitOfMeasures: UnitOfMeasure[];
   stockBatches: StockBatch[];
+  batchAttachments: BatchAttachment[];
   stockTransactions: StockTransaction[];
+  bulkUploads: BulkUpload[];
+  materialStockOpnames: MaterialStockOpname[];
+  materialStockOpnameItems: MaterialStockOpnameItem[];
+  activityLogs: ActivityLog[];
   vendors: Vendor[];
   customers: Customer[];
   products: Product[];
