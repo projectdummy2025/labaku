@@ -13,45 +13,107 @@ datasource db {
 }
 
 model Material {
-  id                String @id @map("id")
-  name              String @map("name")
-  code              String @unique @map("code")
-  unit              String @map("unit")
-  vendorId          String @map("vendor_id")
-  price             Int    @map("price")
-  stockQty          Float  @map("stock_qty")
-  lowStockThreshold Float  @map("low_stock_threshold")
-  abcClass          String @map("abc_class")
-  description       String @map("description")
-  status            String @map("status")
+  id                String  @id @map("id")
+  name              String  @map("name")
+  code              String  @unique @map("code")
+  unit              String  @map("unit")
+  vendorId          String  @map("vendor_id")
+  price             Int     @map("price")
+  stockQty          Float   @map("stock_qty")
+  lowStockThreshold Float   @map("low_stock_threshold")
+  abcClass          String  @map("abc_class")
+  description       String  @map("description")
+  status            String  @map("status")
+  // Kategori dan jenis material dari ERD ruang lingkup Material.
+  categoryId        String  @default("") @map("category_id")
+  materialType      String  @default("raw") @map("material_type")
+  imagePath         String? @map("image_path")
 
+  @@index([categoryId])
+  @@index([status])
   @@map("materials")
 }
 
-model StockBatch {
-  id           String @id @map("id")
-  materialId   String @map("material_id")
-  batchType    String @map("batch_type")
-  sourcePo     String @map("source_po")
-  receivedDate String @map("received_date")
-  quantity     Float  @map("quantity")
-  remainingQty Float  @map("remaining_qty")
-  costPerUnit  Int    @map("cost_per_unit")
-  status       String @map("status")
+// Kategori material dari ERD ruang lingkup Material.
+model MaterialCategory {
+  id          String @id @map("id")
+  name        String @map("name")
+  description String @map("description")
+  status      String @map("status")
 
+  @@index([status])
+  @@map("material_categories")
+}
+
+// Satuan ukur material dari ERD ruang lingkup Material.
+// Unit sistem (KG, Liter, Units, Pcs) terkunci dari edit.
+model UnitOfMeasure {
+  id       String  @id @map("id")
+  name     String  @map("name")
+  alias    String? @map("alias")
+  isSystem Boolean @default(false) @map("is_system")
+  status   String  @map("status")
+
+  @@map("unit_of_measurements")
+}
+
+model StockBatch {
+  id              String  @id @map("id")
+  materialId      String  @map("material_id")
+  batchType       String  @map("batch_type")
+  sourcePo        String  @map("source_po")
+  receivedDate    String  @map("received_date")
+  quantity        Float   @map("quantity")
+  remainingQty    Float   @map("remaining_qty")
+  costPerUnit     Int     @map("cost_per_unit")
+  status          String  @map("status")
+  // Field batch dari ERD ruang lingkup Material.
+  // batchNo unik di lapisan layanan; tanpa unique database agar migrasi
+  // terhadap data lama yang belum bernomor tidak gagal.
+  batchNo         String  @default("") @map("batch_no")
+  reservedQty     Float   @default(0) @map("reserved_qty")
+  purchaseDate    String  @default("") @map("purchase_date")
+  expiryDate      String? @map("expiry_date")
+  expectedDate    String? @map("expected_date")
+  storageLocation String? @map("storage_location")
+  vendorId        String? @map("vendor_id")
+
+  @@index([materialId])
+  @@index([status])
   @@map("stock_batches")
 }
 
-model StockTransaction {
-  id           String @id @map("id")
-  materialId   String @map("material_id")
-  date         String @map("date")
-  type         String @map("type")
-  quantity     Float  @map("quantity")
-  reference    String @map("reference")
-  balanceAfter Float  @map("balance_after")
-  notes        String @map("notes")
+// Lampiran batch dari ERD ruang lingkup Material (maks 3 file per batch).
+model BatchAttachment {
+  id         String @id @map("id")
+  batchId    String @map("batch_id")
+  fileName   String @map("file_name")
+  storedName String @map("stored_name")
+  sizeBytes  Int    @map("size_bytes")
+  uploadedBy String @map("uploaded_by")
+  createdAt  String @map("created_at")
 
+  @@index([batchId])
+  @@map("batch_attachments")
+}
+
+model StockTransaction {
+  id           String  @id @map("id")
+  materialId   String  @map("material_id")
+  date         String  @map("date")
+  type         String  @map("type")
+  quantity     Float   @map("quantity")
+  reference    String  @map("reference")
+  balanceAfter Float   @map("balance_after")
+  notes        String  @map("notes")
+  // Field transaksi dari ERD ruang lingkup Material.
+  batchId      String? @map("batch_id")
+  workOrderRef String? @map("work_order_ref")
+  productRef   String? @map("product_ref")
+  actionBy     String? @map("action_by")
+
+  @@index([batchId])
+  @@index([date])
   @@map("stock_transactions")
 }
 
@@ -502,6 +564,72 @@ model StockOpname {
   notes       String @map("notes")
 
   @@map("stock_opnames")
+}
+
+// Riwayat bulk upload material dari ERD ruang lingkup Material.
+model BulkUpload {
+  id              String @id @map("id")
+  uploadId        String @unique @map("upload_id")
+  fileName        String @map("file_name")
+  filePath        String? @map("file_path")
+  createdBy       String @map("created_by")
+  totalData       Int    @map("total_data")
+  dataInFile      Int    @map("data_in_file")
+  dataAfterReview Int    @map("data_after_review")
+  importedData    Int    @map("imported_data")
+  invalidData     Int    @map("invalid_data")
+  status          String @map("status")
+  createdAt       String @map("created_at")
+
+  @@map("bulk_uploads")
+}
+
+// Dokumen stock opname tingkat material dari ERD ruang lingkup Material.
+// Berbeda dari StockOpname gudang di atas yang berbasis warehouse.
+model MaterialStockOpname {
+  id           String  @id @map("id")
+  number       String  @unique @map("number")
+  sourceFile   String? @map("source_file")
+  opnameBy     String  @map("opname_by")
+  totalData    Int     @map("total_data")
+  status       String  @map("status")
+  cancelReason String? @map("cancel_reason")
+  appliedAt    String? @map("applied_at")
+  createdAt    String  @map("created_at")
+
+  @@map("material_stock_opnames")
+}
+
+// Baris hitung stock opname tingkat material.
+model MaterialStockOpnameItem {
+  id          String  @id @map("id")
+  opnameId    String  @map("opname_id")
+  materialId  String  @map("material_id")
+  batchId     String? @map("batch_id")
+  initialQty  Float   @map("initial_qty")
+  beforeQty   Float   @map("before_qty")
+  countedQty  Float   @map("counted_qty")
+  variance    Float   @map("variance")
+  result      String  @map("result")
+  reason      String? @map("reason")
+
+  @@index([opnameId])
+  @@map("material_stock_opname_items")
+}
+
+// Jejak aktivitas dokumen bulk upload dan stock opname.
+// Relasi polimorfik lewat pasangan refType dan refId.
+model ActivityLog {
+  id         String @id @map("id")
+  refType    String @map("ref_type")
+  refId      String @map("ref_id")
+  actorName  String @map("actor_name")
+  actorEmail String @map("actor_email")
+  activity   String @map("activity")
+  createdAt  String @map("created_at")
+
+  @@index([refType, refId])
+  @@map("activity_logs")
 }
 
 model RejectRecord {
