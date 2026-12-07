@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { canUser, sessionCookie, sessionUser } from "@/services/auth";
-import { adjustStock, approveQuote, approveRfq, changeOrderStatus, changeWorkOrderStatus, completeCustomRequest, confirmOrder, createMaterialRequest, createOrderInvoice, verifyPayment } from "@/services/workflow";
+import { adjustStock, approveQuote, approveRfq, changeOrderStatus, changeWorkOrderStatus, completeCustomRequest, confirmOrder, createMaterialRequest, createOrderInvoice, deleteEntity, verifyPayment } from "@/services/workflow";
 import { actualCosting, bomLocked, cancelTransfer, changeBalance, createTransfer, explodeBom, findBom, mutateStock, newBomVersion, receiveSubcontract, receiveTransfer, recordReject, releaseToVendor, replaceComponent, runOpname, setDefaultBom, shipTransfer, warehouseForLevel } from "@/services/multiBom";
 import { releaseReservation, reserveStock } from "@/services/warehouse";
 import { markRead, scanDueInvoices, scanLowStock, triggerNotification } from "@/services/notifications";
@@ -93,7 +93,7 @@ function parseLines<T>(raw: string | undefined): T[] {
 function runAction(data: StoreData, action: string, p: Record<string, string>, actor: string): boolean {
   switch (action) {
     case "createMaterial":
-      data.materials.push({ id: makeId("mat"), name: p.name, code: p.code, unit: p.unit, vendorId: p.vendorId ?? "", price: num(p.price, 0), stockQty: 0, lowStockThreshold: num(p.lowStockThreshold, 0), abcClass: "C", description: p.description ?? "", status: "Active" });
+      data.materials.push({ id: makeId("mat"), name: p.name, code: p.code, unit: p.unit, vendorId: p.vendorId ?? "", price: num(p.price, 0), stockQty: 0, lowStockThreshold: num(p.lowStockThreshold, 0), abcClass: "C", description: p.description ?? "", status: "Active", categoryId: p.categoryId ?? "", materialType: p.materialType ?? "raw" });
       return true;
     case "adjustStock":
       return adjustStock(data, p.materialId, num(p.delta, 0), p.notes ?? "");
@@ -237,15 +237,9 @@ function runAction(data: StoreData, action: string, p: Record<string, string>, a
     case "updateCompany":
       data.company = { ...data.company, companyName: p.companyName || data.company.companyName, email: p.email || data.company.email, phone: p.phone || data.company.phone, address: p.address || data.company.address, taxNumber: p.taxNumber || data.company.taxNumber, taxRatePercent: num(p.taxRatePercent, data.company.taxRatePercent), bankName: p.bankName || data.company.bankName, bankAccount: p.bankAccount || data.company.bankAccount, bankHolder: p.bankHolder || data.company.bankHolder };
       return true;
-    case "deleteEntity": {
-      const collections: Record<string, { id: string }[]> = { materials: data.materials, vendors: data.vendors, customers: data.customers, products: data.products };
-      const list = collections[p.collection];
-      if (!list) return false;
-      const index = list.findIndex((item) => item.id === p.id);
-      if (index < 0) return false;
-      list.splice(index, 1);
-      return true;
-    }
+    case "deleteEntity":
+      // Penghapusan ditolak bila id masih dirujuk koleksi lain, supaya tidak ada referensi menggantung.
+      return deleteEntity(data, p.collection, p.id);
     case "createWarehouse":
       data.warehouses.push({ id: makeId("wh"), name: p.name, code: p.code, description: p.description ?? "" });
       return true;
