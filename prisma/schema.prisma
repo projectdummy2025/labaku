@@ -120,6 +120,10 @@ model StockTransaction {
 model Vendor {
   id                 String @id @map("id")
   name               String @map("name")
+  alias              String @default("") @map("alias")
+  picName            String @default("") @map("pic_name")
+  picEmail           String @default("") @map("pic_email")
+  picPhone           String @default("") @map("pic_phone")
   email              String @map("email")
   phone              String @map("phone")
   country            String @map("country")
