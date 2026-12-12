@@ -94,3 +94,14 @@ Reject dicatat di dua titik: penerimaan PO/subkon dan penyelesaian operasi Work 
 ## MTO vs MTS
 
 Produk punya `productionMode`. MTS: Work Order bisa dibuat tanpa order pelanggan lewat tombol Create MTS Work Order di halaman produk untuk mengisi stok produk jadi; order pelanggan mengambil dari stok gudang bila tersedia. MTO: Work Order hanya lahir dari Order pelanggan yang dikonfirmasi. Mode tampil di halaman produk, di work order (`productionMode`), dan perencanaan work order.
+
+## Material: Mapping dan Review Bulk Upload serta Stock Opname (2026-12-12)
+
+Pemeriksaan ulang menu Material di aplikasi asal (izin input/upload di akun demo) memverifikasi langkah yang sebelumnya belum terlihat. Tidak ada fitur baru lain di Materials; angka demo 307 material, 33 kategori, 44 UoM hanya perubahan data.
+
+- Bulk Upload: Upload → Mapping (Map Columns, auto-match, kolom AI Recommendation; field sistem SKU, *Material Name, *Category, *ABC Classification, *Material Type, *Unit of Measurement, Status, Description, Stock Risk; tombol Cancel Upload dan Normalize and Review) → Review Data (grid bisa diedit, toggle Show only need attention, search, New Row, hapus baris, pagination, Save as Draft, Import Data). Import membuat material; SKU kosong dibuat otomatis.
+- Stock Opname upload: field mapping *Material SKU, *Batch Number, *Counted Quantity, Reason, dengan AI Recommendation dan Confirm Mapping / Cancel Upload. Review memakai grid manual; baris hasil upload boleh SKU/Batch kosong. Create New Batch membuka panel Initial Qty mengikuti Counted Qty sampai Apply, *Purchase Date, *Received Date, Expiry, Cost, Storage, Vendor, lampiran. Apply Stock Opname memunculkan dialog konfirmasi Yes, Apply; hasil Completed dengan kartu Adjusted, New Batch, No Change, Not Applied, tab List dan Logs, tombol Download di header detail, dan tombol Review Batch per baris status Review.
+- Database: model `UploadMapping` (`upload_mappings`) dan `BulkUploadRow` (`bulk_upload_rows`) ditambah, kolom panel Create New Batch ditambah ke `material_stock_opname_items`; migrasi `20261212125900_material_mapping_review`. Skema kini 44 model, nama tabel/kolom tetap lowercase snake_case, jalur SQLite dan JSON setara.
+- Detail material menampilkan On-Hand Stock, Average Cost, Current Stock Value, dan Total Batches dari batch tersisa. New Material manual: SKU otomatis bila kosong.
+
+Informasi yang masih belum lengkap: isi file Download Template dan Download Stock Count Sheet belum diunduh, Download Invalid Data belum dijalankan, dan submenu Resources "Material Planning" terlihat tetapi belum dibuka/diverifikasi sehingga menunya tidak dibangun.
