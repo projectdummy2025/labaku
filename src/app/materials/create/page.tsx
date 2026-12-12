@@ -11,7 +11,8 @@ export default async function CreateMaterialPage() {
       <PageHeader title="New Material" />
       <EntityForm action="createMaterial" redirectTo="/materials" submitLabel="Save Material" fields={[
         { name: "name", label: "Material Name", kind: "text", required: true },
-        { name: "code", label: "Material Code", kind: "text", required: true },
+        { name: "code", label: "SKU (kosong = otomatis)", kind: "text" },
+        { name: "abcClass", label: "ABC Classification", kind: "select", options: [{ value: "A", label: "A - High Value" }, { value: "B", label: "B - Medium Value" }, { value: "C", label: "C - Low Value" }] },
         { name: "categoryId", label: "Category", kind: "select", options: data.materialCategories.map((c) => ({ value: c.id, label: c.name })) },
         { name: "materialType", label: "Material Type", kind: "select", options: [{ value: "raw", label: "Raw Material" }, { value: "semi_finished", label: "Semi-Finished Material" }, { value: "finished", label: "Finished Material" }] },
         { name: "unit", label: "Unit", kind: "text", required: true },

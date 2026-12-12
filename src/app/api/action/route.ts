@@ -7,6 +7,9 @@ import { actualCosting, bomLocked, cancelTransfer, changeBalance, createTransfer
 import { releaseReservation, reserveStock } from "@/services/warehouse";
 import { markRead, scanDueInvoices, scanLowStock, triggerNotification } from "@/services/notifications";
 import { recordAudit } from "@/services/audit";
+import { applyOpname, cancelBulk, confirmOpnameMapping, createBulkUpload, createOpnameUpload, importBulk, normalizeBulk, saveBulkDraft, saveOpnameDraft } from "@/services/materialUpload";
+import { cancelOpname } from "@/services/materialRules";
+import type { BulkUploadRow, MaterialStockOpnameItem } from "@/types/models";
 import { activeRepository, makeId, nextNumber, todayText } from "@/services/store";
 import type { BomLine, PurchaseLine, RoutingOperation, SalesLine, ScrapLine, StoreData, WorkOrder } from "@/types/models";
 
@@ -75,7 +78,17 @@ const actionPermissions: Record<string, { moduleName: string; actionName: string
   setDefaultBom: { moduleName: "Manufacturing", actionName: "Edit" },
   replaceComponent: { moduleName: "Manufacturing", actionName: "Edit" },
   updateBom: { moduleName: "Manufacturing", actionName: "Edit" },
-  updateWorkCenterRate: { moduleName: "Manufacturing", actionName: "Edit" }
+  updateWorkCenterRate: { moduleName: "Manufacturing", actionName: "Edit" },
+  createBulkUpload: { moduleName: "Materials", actionName: "Create" },
+  normalizeBulkUpload: { moduleName: "Materials", actionName: "Edit" },
+  saveBulkDraft: { moduleName: "Materials", actionName: "Edit" },
+  importBulkUpload: { moduleName: "Materials", actionName: "Edit" },
+  cancelBulkUpload: { moduleName: "Materials", actionName: "Edit" },
+  createOpnameUpload: { moduleName: "Materials", actionName: "Create" },
+  confirmOpnameMapping: { moduleName: "Materials", actionName: "Edit" },
+  saveOpnameDraft: { moduleName: "Materials", actionName: "Edit" },
+  applyMaterialOpname: { moduleName: "Materials", actionName: "Edit" },
+  cancelMaterialOpname: { moduleName: "Materials", actionName: "Edit" }
 };
 
 // Parse baris multi-baris dari payload JSON; kosong bila tidak ada.
@@ -93,7 +106,7 @@ function parseLines<T>(raw: string | undefined): T[] {
 function runAction(data: StoreData, action: string, p: Record<string, string>, actor: string): boolean {
   switch (action) {
     case "createMaterial":
-      data.materials.push({ id: makeId("mat"), name: p.name, code: p.code, unit: p.unit, vendorId: p.vendorId ?? "", price: num(p.price, 0), stockQty: 0, lowStockThreshold: num(p.lowStockThreshold, 0), abcClass: "C", description: p.description ?? "", status: "Active", categoryId: p.categoryId ?? "", materialType: p.materialType ?? "raw" });
+      data.materials.push({ id: makeId("mat"), name: p.name, code: p.code?.trim() ? p.code : nextNumber(data, "materialCode", "MAT"), unit: p.unit, vendorId: p.vendorId ?? "", price: num(p.price, 0), stockQty: 0, lowStockThreshold: num(p.lowStockThreshold, 0), abcClass: p.abcClass || "C", description: p.description ?? "", status: "Active", categoryId: p.categoryId ?? "", materialType: p.materialType ?? "raw" });
       return true;
     case "adjustStock":
       return adjustStock(data, p.materialId, num(p.delta, 0), p.notes ?? "");
@@ -352,6 +365,26 @@ function runAction(data: StoreData, action: string, p: Record<string, string>, a
       recordAudit(data, actor, "WorkCenter", center.id, "Update Rate", center.name + " tarif per jam " + (center.hourlyRate ?? 0));
       return true;
     }
+    case "createBulkUpload":
+      return createBulkUpload(data, p.fileName || "upload.csv", p.csvText ?? "", actor) !== "";
+    case "normalizeBulkUpload":
+      return normalizeBulk(data, p.uploadId, parseLines<Record<string, string>>(p.choicesJson)[0] ?? {}, actor);
+    case "saveBulkDraft":
+      return saveBulkDraft(data, p.uploadId, parseLines<BulkUploadRow>(p.rowsJson), actor);
+    case "importBulkUpload":
+      return importBulk(data, p.uploadId, actor);
+    case "cancelBulkUpload":
+      return cancelBulk(data, p.uploadId, actor);
+    case "createOpnameUpload":
+      return createOpnameUpload(data, p.fileName || "opname.csv", p.csvText ?? "", actor) !== "";
+    case "confirmOpnameMapping":
+      return confirmOpnameMapping(data, p.opnameId, parseLines<Record<string, string>>(p.choicesJson)[0] ?? {}, actor);
+    case "saveOpnameDraft":
+      return saveOpnameDraft(data, p.opnameId, parseLines<MaterialStockOpnameItem>(p.rowsJson), actor);
+    case "applyMaterialOpname":
+      return applyOpname(data, p.opnameId, actor);
+    case "cancelMaterialOpname":
+      return cancelOpname(data, p.opnameId, p.reason ?? "");
     case "markNotificationRead":
       return markRead(data, p.notificationId);
     case "scanNotifications":
