@@ -1,6 +1,6 @@
 // Alur bisnis yang nyambung: RFQ ke Quote ke Order ke Work Order ke Invoice.
 import type { Invoice, MaterialRequest, Quote, SalesOrder, StoreData, WorkOrder } from "@/types/models";
-import { availabilityStatus, fulfillableSplit, requestHeaderStatus, salesSummary } from "./calculations";
+import { fulfillableSplit, requestHeaderStatus, salesSummary } from "./calculations";
 import { actualCosting, changeBalance, consumeBatches, explodeBom, findBom, moveStock, oldestBatch, warehouseForLevel } from "./multiBom";
 import { availableStock } from "./warehouse";
 import { materialNeed } from "./calculations";
@@ -138,13 +138,13 @@ export function createMaterialRequest(data: StoreData, workOrder: WorkOrder): Ma
     // bukan saldo fisik, supaya stok yang sudah direservasi tidak terhitung dua kali.
     const stock = rawWarehouse ? availableStock(data, rawWarehouse.id, "Material", need.materialId) : (material?.stockQty ?? 0);
     const split = fulfillableSplit(need.requiredQty, stock);
-    return { materialId: need.materialId, requestedQty: need.requiredQty, fulfillableQty: split.fulfillableQty, shortageQty: split.shortageQty, status: availabilityStatus(need.requiredQty, stock), batchId: oldestBatch(data, need.materialId) };
+    return { materialId: need.materialId, lineType: "BOM", requestedQty: need.requiredQty, fulfillableQty: split.fulfillableQty, shortageQty: split.shortageQty, status: "Not Started", batchId: oldestBatch(data, need.materialId) };
   });
   const request: MaterialRequest = {
     id: makeId("mr"), number: nextNumber(data, "materialRequest", "MR"), workOrderId: workOrder.id,
     requestedBy: "Admin Demo", requestedDate: todayText(), lines,
-    status: requestHeaderStatus(lines.map((line) => line.status)),
-    logs: ["Permintaan dibuat dari " + workOrder.number]
+    status: requestHeaderStatus(),
+    logs: [todayText() + " New Request dari " + workOrder.number]
   };
   data.materialRequests.push(request);
   return request;

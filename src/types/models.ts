@@ -194,6 +194,10 @@ export interface ActivityLog {
 export interface Vendor {
   id: string;
   name: string;
+  alias: string;
+  picName: string;
+  picEmail: string;
+  picPhone: string;
   email: string;
   phone: string;
   country: string;
@@ -440,6 +444,8 @@ export interface WorkOrder {
 // Baris permintaan material.
 export interface RequestLine {
   materialId: string;
+  // Asal baris kebutuhan: dari BOM work order atau kebutuhan non-BOM.
+  lineType?: string;
   requestedQty: number;
   fulfillableQty: number;
   shortageQty: number;

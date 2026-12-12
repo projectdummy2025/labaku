@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "seed": "tsx prisma/seed.ts",
-    "test": "tsx --test src/services/calculations.test.ts src/services/workflow.test.ts src/services/multiBom.test.ts src/services/foundation.test.ts src/services/planning.test.ts src/services/reports.test.ts src/services/warehouse.test.ts src/services/materialRules.test.ts src/services/materialUpload.test.ts"
+    "test": "tsx --test src/services/calculations.test.ts src/services/workflow.test.ts src/services/multiBom.test.ts src/services/foundation.test.ts src/services/planning.test.ts src/services/reports.test.ts src/services/warehouse.test.ts src/services/materialRules.test.ts src/services/materialUpload.test.ts src/services/vendorRequest.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

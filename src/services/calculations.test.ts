@@ -40,9 +40,7 @@ test("fulfillableSplit membagi stok dan kekurangan", () => {
 });
 
 test("requestHeaderStatus merangkum status baris", () => {
-  assert.equal(requestHeaderStatus(["Available", "Available"]), "Fulfilled");
-  assert.equal(requestHeaderStatus(["Available", "Not Available"]), "Partially Fulfilled");
-  assert.equal(requestHeaderStatus(["Not Available"]), "Pending");
+  assert.equal(requestHeaderStatus(), "New Request");
 });
 
 test("forecastedCogs menjumlah material BOM", () => {

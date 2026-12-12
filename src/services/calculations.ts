@@ -36,12 +36,12 @@ export function fulfillableSplit(requestedQty: number, stockQty: number): { fulf
   return { fulfillableQty, shortageQty: requestedQty - fulfillableQty };
 }
 
-// Status header material request dari status baris-barisnya.
-export function requestHeaderStatus(lineStatuses: string[]): string {
-  if (lineStatuses.length === 0) return "Pending";
-  if (lineStatuses.every((status) => status === "Available")) return "Fulfilled";
-  if (lineStatuses.some((status) => status !== "Not Available")) return "Partially Fulfilled";
-  return "Pending";
+// Status header material request yang baru dibuat dari work order.
+// Pemetaan lama ke baru: Pending/Partially Fulfilled/Fulfilled menjadi
+// New Request, lalu Preparing, Transferring, Completed, atau Cancelled.
+// Ketersediaan baris tetap dihitung fulfillableSplit, bukan jadi status header.
+export function requestHeaderStatus(): string {
+  return "New Request";
 }
 
 // Perkiraan COGS satu unit produk dari BOM dan harga material.

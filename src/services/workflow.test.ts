@@ -123,7 +123,9 @@ test("Material Request memakai stok tersedia sesudah reservasi, sama dengan MRP"
   // Kebutuhan kayu 168: terpenuhi 100, kurang 68, status sebagian tersedia.
   assert.equal(request.lines[0].fulfillableQty, 100);
   assert.equal(request.lines[0].shortageQty, 68);
-  assert.equal(request.lines[0].status, "Partially Available");
+  assert.equal(request.lines[0].status, "Not Started");
+  assert.equal(request.status, "New Request");
+  assert.equal(request.lines[0].lineType, "BOM");
   // Material lain tanpa reservasi tetap terpenuhi penuh.
   assert.equal(request.lines[1].fulfillableQty, 11);
   assert.equal(request.lines[2].fulfillableQty, 320);
