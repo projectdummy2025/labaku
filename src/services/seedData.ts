@@ -42,6 +42,8 @@ export function buildSeedData(): StoreData {
       { id: "trx-2", materialId: "mat-1", date: "2026-11-25", type: "Issue", quantity: -100, reference: "WO-0001", balanceAfter: 500, notes: "Pemakaian produksi", batchId: "bat-1", workOrderRef: "WO-0001", actionBy: "Admin Demo" }
     ],
     bulkUploads: [],
+    uploadMappings: [],
+    bulkUploadRows: [],
     materialStockOpnames: [],
     materialStockOpnameItems: [],
     activityLogs: [],

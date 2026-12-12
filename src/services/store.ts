@@ -36,6 +36,8 @@ function ensureCollections(data: StoreData): StoreData {
   data.unitOfMeasures = data.unitOfMeasures ?? [];
   data.batchAttachments = data.batchAttachments ?? [];
   data.bulkUploads = data.bulkUploads ?? [];
+  data.uploadMappings = data.uploadMappings ?? [];
+  data.bulkUploadRows = data.bulkUploadRows ?? [];
   data.materialStockOpnames = data.materialStockOpnames ?? [];
   data.materialStockOpnameItems = data.materialStockOpnameItems ?? [];
   data.activityLogs = data.activityLogs ?? [];

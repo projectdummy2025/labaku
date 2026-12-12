@@ -133,6 +133,50 @@ export interface MaterialStockOpnameItem {
   variance: number;
   result: string;
   reason?: string;
+  // Field upload dan panel Create New Batch (terverifikasi 2026-12-12).
+  materialSku: string;
+  batchNumber: string;
+  createNewBatch: boolean;
+  purchaseDate?: string;
+  receivedDate?: string;
+  expiryDate?: string;
+  costPerUnit: number;
+  storageLocation?: string;
+  vendorId?: string;
+  attachmentName?: string;
+  sourceData: string;
+}
+
+// Pemetaan satu kolom file upload ke field sistem (Mapping terverifikasi 2026-12-12).
+export interface UploadMapping {
+  id: string;
+  refType: string;
+  refId: string;
+  sourceColumn: string;
+  systemField: string;
+  matchStatus: string;
+  recommendation: string;
+  required: boolean;
+}
+
+// Satu baris Review Data bulk upload yang bisa diedit dan disimpan sebagai draft.
+export interface BulkUploadRow {
+  id: string;
+  uploadId: string;
+  rowNumber: number;
+  sku: string;
+  materialName: string;
+  categoryName: string;
+  abcClass: string;
+  materialType: string;
+  unitName: string;
+  status: string;
+  stockRisk: number;
+  description: string;
+  rowStatus: string;
+  errorMessage?: string;
+  importedMaterialId?: string;
+  sourceData: string;
 }
 
 // Jejak aktivitas dokumen bulk upload dan stock opname.
@@ -614,6 +658,8 @@ export interface StoreData {
   batchAttachments: BatchAttachment[];
   stockTransactions: StockTransaction[];
   bulkUploads: BulkUpload[];
+  uploadMappings: UploadMapping[];
+  bulkUploadRows: BulkUploadRow[];
   materialStockOpnames: MaterialStockOpname[];
   materialStockOpnameItems: MaterialStockOpnameItem[];
   activityLogs: ActivityLog[];

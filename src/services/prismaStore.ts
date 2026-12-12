@@ -10,7 +10,8 @@ import type {
   MaterialRequest, MaterialStockOpname, MaterialStockOpnameItem,
   NotificationItem, NotificationRule, Product, PurchaseOrder, RejectRecord,
   RequestForQuote, Routing, SalesOrder, SessionRecord, StockBalance,
-  StockBatch, StockMutation, StockOpname, StockReservation, StockTransaction,
+  BulkUploadRow, StockBatch, StockMutation, StockOpname, StockReservation,
+  StockTransaction, UploadMapping,
   StoreData, TransferOrder, UnitOfMeasure, UserGroup, Vendor, Warehouse,
   WorkCenter, WorkOrder
 } from "@/types/models";
@@ -85,6 +86,8 @@ async function readRows(client: DatabaseClient) {
   const batchAttachments = await client.batchAttachment.findMany();
   const stockTransactions = await client.stockTransaction.findMany();
   const bulkUploads = await client.bulkUpload.findMany();
+  const uploadMappings = await client.uploadMapping.findMany();
+  const bulkUploadRows = await client.bulkUploadRow.findMany();
   const materialStockOpnames = await client.materialStockOpname.findMany();
   const materialStockOpnameItems = await client.materialStockOpnameItem.findMany();
   const activityLogs = await client.activityLog.findMany();
@@ -122,7 +125,8 @@ async function readRows(client: DatabaseClient) {
   const counters = await client.documentCounter.findMany();
   return {
     materials, materialCategories, unitOfMeasures, stockBatches,
-    batchAttachments, stockTransactions, bulkUploads, materialStockOpnames,
+    batchAttachments, stockTransactions, bulkUploads, uploadMappings,
+    bulkUploadRows, materialStockOpnames,
     materialStockOpnameItems, activityLogs, vendors, customers, products,
     billOfMaterials, routings, requestsForQuote, quotes, orders, workOrders,
     materialRequests, purchaseOrders, invoices, customRequests, userGroups,
@@ -165,6 +169,8 @@ function buildStoreData(rows: DatabaseRows): StoreData {
     batchAttachments: dropNulls(rows.batchAttachments) as BatchAttachment[],
     stockTransactions: dropNulls(rows.stockTransactions) as StockTransaction[],
     bulkUploads: dropNulls(rows.bulkUploads) as BulkUpload[],
+    uploadMappings: dropNulls(rows.uploadMappings) as UploadMapping[],
+    bulkUploadRows: dropNulls(rows.bulkUploadRows) as BulkUploadRow[],
     materialStockOpnames: dropNulls(rows.materialStockOpnames) as MaterialStockOpname[],
     materialStockOpnameItems: dropNulls(rows.materialStockOpnameItems) as MaterialStockOpnameItem[],
     activityLogs: dropNulls(rows.activityLogs) as ActivityLog[],
@@ -212,6 +218,8 @@ async function deleteRows(client: DatabaseClient): Promise<void> {
   await client.batchAttachment.deleteMany();
   await client.stockTransaction.deleteMany();
   await client.bulkUpload.deleteMany();
+  await client.uploadMapping.deleteMany();
+  await client.bulkUploadRow.deleteMany();
   await client.materialStockOpname.deleteMany();
   await client.materialStockOpnameItem.deleteMany();
   await client.activityLog.deleteMany();
@@ -271,6 +279,12 @@ async function insertRows(client: DatabaseClient, data: StoreData): Promise<void
   }
   if (data.bulkUploads.length > 0) {
     await client.bulkUpload.createMany({ data: prepareRows(data.bulkUploads) as Prisma.BulkUploadCreateManyInput[] });
+  }
+  if (data.uploadMappings.length > 0) {
+    await client.uploadMapping.createMany({ data: prepareRows(data.uploadMappings) as Prisma.UploadMappingCreateManyInput[] });
+  }
+  if (data.bulkUploadRows.length > 0) {
+    await client.bulkUploadRow.createMany({ data: prepareRows(data.bulkUploadRows) as Prisma.BulkUploadRowCreateManyInput[] });
   }
   if (data.materialStockOpnames.length > 0) {
     await client.materialStockOpname.createMany({ data: prepareRows(data.materialStockOpnames) as Prisma.MaterialStockOpnameCreateManyInput[] });
