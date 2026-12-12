@@ -6,7 +6,7 @@ import { useMemo, useState, type ReactNode } from "react";
 
 // Badge kecil untuk status dokumen.
 export function StatusBadge({ value }: { value: string }) {
-  const color = value.includes("Approved") || value === "Paid" || value === "Completed" || value === "Fulfilled" || value === "Available" || value === "Active"
+  const color = value.includes("Approved") || value === "Paid" || value === "Completed" || value === "Fulfilled" || value === "Available" || value === "BOM" || value === "Active"
     ? "bg-green-100 text-green-800"
     : value.includes("Cancelled") || value.includes("Rejected") || value === "Void" || value === "Not Available"
       ? "bg-red-100 text-red-800"

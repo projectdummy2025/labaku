@@ -9,6 +9,8 @@ import { markRead, scanDueInvoices, scanLowStock, triggerNotification } from "@/
 import { recordAudit } from "@/services/audit";
 import { applyOpname, cancelBulk, confirmOpnameMapping, createBulkUpload, createOpnameUpload, importBulk, normalizeBulk, saveBulkDraft, saveOpnameDraft } from "@/services/materialUpload";
 import { cancelOpname } from "@/services/materialRules";
+import { applyVendor, findVendor, validVendor, type VendorInput } from "@/services/vendorRules";
+import { advanceRequest, cancelRequest, startPreparation } from "@/services/requestFlow";
 import type { BulkUploadRow, MaterialStockOpnameItem } from "@/types/models";
 import { activeRepository, makeId, nextNumber, todayText } from "@/services/store";
 import type { BomLine, PurchaseLine, RoutingOperation, SalesLine, ScrapLine, StoreData, WorkOrder } from "@/types/models";
@@ -24,6 +26,9 @@ const actionPermissions: Record<string, { moduleName: string; actionName: string
   createMaterial: { moduleName: "Materials", actionName: "Create" },
   adjustStock: { moduleName: "Materials", actionName: "Edit" },
   createVendor: { moduleName: "Procurement", actionName: "Create" },
+  updateVendor: { moduleName: "Procurement", actionName: "Edit" },
+  deleteVendor: { moduleName: "Procurement", actionName: "Delete" },
+  requestAction: { moduleName: "Manufacturing", actionName: "Edit" },
   createCustomer: { moduleName: "Sales", actionName: "Create" },
   createProduct: { moduleName: "Materials", actionName: "Create" },
   createBom: { moduleName: "Manufacturing", actionName: "Create" },
@@ -102,6 +107,17 @@ function parseLines<T>(raw: string | undefined): T[] {
   }
 }
 
+// Baca isian form vendor dari payload teks.
+function vendorInput(p: Record<string, string>): VendorInput {
+  return {
+    name: p.name ?? "", alias: p.alias ?? "", status: p.status || "Active",
+    picName: p.picName ?? "", picEmail: p.picEmail ?? "", picPhone: p.picPhone ?? "",
+    country: p.country ?? "", address: p.address ?? "",
+    registrationType: p.registrationType ?? "",
+    registrationNumber: p.registrationNumber ?? "", taxNumber: p.taxNumber ?? ""
+  };
+}
+
 // Jalankan satu aksi mutasi di dalam transaksi data.
 function runAction(data: StoreData, action: string, p: Record<string, string>, actor: string): boolean {
   switch (action) {
@@ -110,9 +126,30 @@ function runAction(data: StoreData, action: string, p: Record<string, string>, a
       return true;
     case "adjustStock":
       return adjustStock(data, p.materialId, num(p.delta, 0), p.notes ?? "");
-    case "createVendor":
-      data.vendors.push({ id: makeId("ven"), name: p.name, email: p.email ?? "", phone: p.phone ?? "", country: p.country ?? "", address: p.address ?? "", registrationType: p.registrationType ?? "", registrationNumber: p.registrationNumber ?? "", taxNumber: p.taxNumber ?? "", status: "Active" });
+    case "createVendor": {
+      // Hanya Company Name dan Status yang wajib, sesuai temuan menu Vendors.
+      const input = vendorInput(p);
+      if (!validVendor(input)) return false;
+      const vendor = { id: makeId("ven"), name: "", alias: "", picName: "", picEmail: "", picPhone: "", email: "", phone: "", country: "", address: "", registrationType: "", registrationNumber: "", taxNumber: "", status: "Active" as const };
+      applyVendor(vendor, input);
+      data.vendors.push(vendor);
       return true;
+    }
+    case "updateVendor": {
+      const vendor = findVendor(data, p.id);
+      const input = vendorInput(p);
+      if (!vendor || !validVendor(input)) return false;
+      applyVendor(vendor, input);
+      return true;
+    }
+    case "deleteVendor":
+      // Vendor yang masih dirujuk tetap ditolak dihapus.
+      return deleteEntity(data, "vendors", p.id);
+    case "requestAction":
+      // Transisi Material Request: persiapan, pembatalan, atau tahap lanjut.
+      if (p.transition === "start") return startPreparation(data, p.id);
+      if (p.transition === "cancel") return cancelRequest(data, p.id);
+      return advanceRequest(data, p.id);
     case "createCustomer":
       data.customers.push({ id: makeId("cus"), name: p.name, email: p.email ?? "", phone: p.phone ?? "", country: p.country ?? "", address: p.address ?? "", tag: p.tag ?? "", identifierType: p.identifierType ?? "", identifierNumber: p.identifierNumber ?? "", screeningStatus: "Not Screened", persons: p.personName ? [{ name: p.personName, email: p.personEmail ?? "", phone: p.personPhone ?? "", position: p.personPosition ?? "" }] : [], status: "Active" });
       return true;

@@ -1,6 +1,7 @@
-// Detail vendor beserta purchase order terkait.
-import { InfoRow, ListTable, PageHeader, Section } from "@/components/ui";
-import { formatRupiah, salesSummary } from "@/services/calculations";
+// Detail vendor: kartu Vendor Information dan PIC Information, tanpa tab.
+import Link from "next/link";
+import { ActionButton } from "@/components/ActionButton";
+import { InfoRow, PageHeader, Section, StatusBadge } from "@/components/ui";
 import { readStore } from "@/services/store";
 
 // Halaman detail satu vendor.
@@ -9,20 +10,26 @@ export default async function VendorDetailPage({ params }: { params: Promise<{ i
   const data = await readStore();
   const vendor = data.vendors.find((item) => item.id === id);
   if (!vendor) return <p>Vendor tidak ditemukan.</p>;
-  const orders = data.purchaseOrders.filter((item) => item.vendorId === id);
   return (
     <div>
       <PageHeader title={vendor.name} />
-      <Section title="Vendor Info">
-        <InfoRow label="Email" value={vendor.email} />
-        <InfoRow label="Phone" value={vendor.phone} />
-        <InfoRow label="Country" value={vendor.country} />
-        <InfoRow label="Address" value={vendor.address} />
-        <InfoRow label="Registration Number" value={vendor.registrationNumber} />
-        <InfoRow label="NPWP" value={vendor.taxNumber} />
+      <div className="mb-3 flex items-center gap-2">
+        <StatusBadge value={vendor.status} />
+        <Link href={"/vendors/" + id + "/edit"} className="rounded border bg-white px-3 py-1.5 text-sm">Edit Vendor</Link>
+        <ActionButton action="deleteVendor" payload={{ id }} label="Delete" tone="danger" />
+      </div>
+      <Section title="Vendor Information">
+        <InfoRow label="Alias" value={vendor.alias || "-"} />
+        <InfoRow label="Address" value={vendor.address || "-"} />
+        <InfoRow label="Country" value={vendor.country || "-"} />
+        <InfoRow label="Registration Type" value={vendor.registrationType || "-"} />
+        <InfoRow label="Registration Number (NIB)" value={vendor.registrationNumber || "-"} />
+        <InfoRow label="Tax Identification Number (NPWP)" value={vendor.taxNumber || "-"} />
       </Section>
-      <Section title="Purchase Orders">
-        <ListTable headers={["PO No", "PO Date", "Total", "Payment Status", "Status"]} rows={orders.map((po) => ({ id: po.id, href: "/purchase-orders/" + po.id, cells: [po.number, po.poDate, formatRupiah(salesSummary(po.lines.map((line) => ({ productId: "", productName: line.itemName, quantity: line.quantity, unitPrice: line.unitPrice, discountPercent: 0, notes: "" })), po.taxRatePercent).total), po.paymentStatus, po.status] }))} />
+      <Section title="Person in Charge (PIC) Information">
+        <InfoRow label="PIC Name" value={vendor.picName || "-"} />
+        <InfoRow label="PIC Email" value={vendor.picEmail || vendor.email || "-"} />
+        <InfoRow label="PIC Phone Number" value={vendor.picPhone || vendor.phone || "-"} />
       </Section>
     </div>
   );

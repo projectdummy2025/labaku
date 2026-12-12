@@ -7,7 +7,7 @@ import { readStore } from "@/services/store";
 export default async function DashboardPage() {
   const data = await readStore();
   const needTodo = data.invoices.filter((item) => item.paymentStatus === "Waiting for Payment").length
-    + data.materialRequests.filter((item) => item.status === "Pending").length
+    + data.materialRequests.filter((item) => item.status === "New Request").length
     + data.requestsForQuote.filter((item) => item.submissionStatus === "Submitted").length;
   const cards = [
     { label: "Products", count: data.products.length, href: "/products" },
