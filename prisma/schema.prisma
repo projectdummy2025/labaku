@@ -568,18 +568,18 @@ model StockOpname {
 
 // Riwayat bulk upload material dari ERD ruang lingkup Material.
 model BulkUpload {
-  id              String @id @map("id")
-  uploadId        String @unique @map("upload_id")
-  fileName        String @map("file_name")
+  id              String  @id @map("id")
+  uploadId        String  @unique @map("upload_id")
+  fileName        String  @map("file_name")
   filePath        String? @map("file_path")
-  createdBy       String @map("created_by")
-  totalData       Int    @map("total_data")
-  dataInFile      Int    @map("data_in_file")
-  dataAfterReview Int    @map("data_after_review")
-  importedData    Int    @map("imported_data")
-  invalidData     Int    @map("invalid_data")
-  status          String @map("status")
-  createdAt       String @map("created_at")
+  createdBy       String  @map("created_by")
+  totalData       Int     @map("total_data")
+  dataInFile      Int     @map("data_in_file")
+  dataAfterReview Int     @map("data_after_review")
+  importedData    Int     @map("imported_data")
+  invalidData     Int     @map("invalid_data")
+  status          String  @map("status")
+  createdAt       String  @map("created_at")
 
   @@map("bulk_uploads")
 }
@@ -602,19 +602,75 @@ model MaterialStockOpname {
 
 // Baris hitung stock opname tingkat material.
 model MaterialStockOpnameItem {
-  id          String  @id @map("id")
-  opnameId    String  @map("opname_id")
-  materialId  String  @map("material_id")
-  batchId     String? @map("batch_id")
-  initialQty  Float   @map("initial_qty")
-  beforeQty   Float   @map("before_qty")
-  countedQty  Float   @map("counted_qty")
-  variance    Float   @map("variance")
-  result      String  @map("result")
-  reason      String? @map("reason")
+  id              String  @id @map("id")
+  opnameId        String  @map("opname_id")
+  // Boleh kosong: baris hasil upload bisa tiba tanpa SKU material.
+  materialId      String  @default("") @map("material_id")
+  batchId         String? @map("batch_id")
+  initialQty      Float   @map("initial_qty")
+  beforeQty       Float   @map("before_qty")
+  countedQty      Float   @map("counted_qty")
+  variance        Float   @map("variance")
+  result          String  @map("result")
+  reason          String? @map("reason")
+  // Field upload dan panel Create New Batch (terverifikasi 2026-12-12).
+  materialSku     String  @default("") @map("material_sku")
+  batchNumber     String  @default("") @map("batch_number")
+  createNewBatch  Boolean @default(false) @map("create_new_batch")
+  purchaseDate    String? @map("purchase_date")
+  receivedDate    String? @map("received_date")
+  expiryDate      String? @map("expiry_date")
+  costPerUnit     Int     @default(0) @map("cost_per_unit")
+  storageLocation String? @map("storage_location")
+  vendorId        String? @map("vendor_id")
+  attachmentName  String? @map("attachment_name")
+  sourceData      String  @default("{}") @map("source_data")
 
   @@index([opnameId])
   @@map("material_stock_opname_items")
+}
+
+// Pemetaan satu kolom file upload ke field sistem.
+// Langkah Mapping Bulk Upload dan Stock Opname terverifikasi 2026-12-12:
+// kolom cocok otomatis berstatus auto_matched, saran sistem tampil sebagai
+// AI Recommendation, pilihan manual pengguna berstatus manual.
+model UploadMapping {
+  id             String  @id @map("id")
+  refType        String  @map("ref_type")
+  refId          String  @map("ref_id")
+  sourceColumn   String  @map("source_column")
+  systemField    String  @default("") @map("system_field")
+  matchStatus    String  @map("match_status")
+  recommendation String  @default("") @map("recommendation")
+  required       Boolean @default(false) @map("required")
+
+  @@index([refType, refId])
+  @@map("upload_mappings")
+}
+
+// Satu baris Review Data bulk upload: bisa diedit, disimpan sebagai draft,
+// lalu diimpor menjadi material. rowStatus: valid, need_attention, imported.
+model BulkUploadRow {
+  id                 String  @id @map("id")
+  uploadId           String  @map("upload_id")
+  rowNumber          Int     @map("row_number")
+  sku                String  @default("") @map("sku")
+  materialName       String  @default("") @map("material_name")
+  categoryName       String  @default("") @map("category_name")
+  abcClass           String  @default("") @map("abc_class")
+  materialType       String  @default("") @map("material_type")
+  unitName           String  @default("") @map("unit_name")
+  status             String  @default("") @map("status")
+  stockRisk          Float   @default(0) @map("stock_risk")
+  description        String  @default("") @map("description")
+  rowStatus          String  @default("need_attention") @map("row_status")
+  errorMessage       String? @map("error_message")
+  importedMaterialId String? @map("imported_material_id")
+  sourceData         String  @default("{}") @map("source_data")
+
+  @@index([uploadId])
+  @@index([rowStatus])
+  @@map("bulk_upload_rows")
 }
 
 // Jejak aktivitas dokumen bulk upload dan stock opname.
